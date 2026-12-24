@@ -20,7 +20,7 @@ from pathlib import Path
 
 from . import __version__
 from .agentsdoc import inject as inject_agents_doc, render_snippet
-from .brief import write_report
+from .brief import render_report, write_report
 from .claude import extract_claude
 from .dossier import render_digest
 from .evidence import (
