@@ -26,7 +26,7 @@ uv run chow --help
 ## Usage
 
 ```bash
-# full analysis of the git repo you're standing in (results go to <root>/results/)
+# full analysis of the git repo you're standing in (results go to <root>/.chow/)
 chow
 
 # options
@@ -36,8 +36,8 @@ chow --root ~/git/myproject \
   --exclude app,metrics-hub \        # repos out of scope
   --threshold 2 \                    # min complaint_score to be a candidate
   --top 10 \                         # examples per theme in the report
-  --out results/report.md \          # Markdown report (default: <root>/results/report.md)
-  --json results/results.json        # JSON with every classified message
+  --out .chow/report.md \          # Markdown report (default: <root>/.chow/report.md)
+  --json .chow/results.json        # JSON with every classified message
   --lexicon my-lexicon.toml          # extra lexicon layer (see below)
 ```
 
@@ -51,14 +51,44 @@ chow upgrade            # detects how it was installed and upgrades itself:
 chow upgrade --check    # show install method + current version only
 ```
 
+### Handoff to the harness (`chow brief`)
+
+Every analysis also writes `.chow/brief.md` — a ready-made **prompt for the
+harness** (OpenCode/Claude Code) that turns the feedback into permanent
+improvements. It embeds the theme ranking and representative examples, tells
+the agent to dedupe rules by intent, pick the right target (root AGENTS.md vs
+submodule AGENTS.md vs skills vs harness config), read the current files
+before writing, and produce a **proposal** (`.chow/proposal.md`) instead of
+editing anything directly — every proposal must cite ≥ 2 real messages as
+evidence.
+
+```bash
+chow brief               # regenerate .chow/brief.md from the last results.json
+# then tell the agent: "Read .chow/brief.md and do the task."
+```
+
+Localization via **gettext** (stdlib): instructions come out in English or
+Portuguese.
+
+```bash
+chow brief --lang auto   # default: system locale (LC_ALL/LANG)
+chow brief --lang pt     # force pt-BR
+chow brief --lang en     # force English
+```
+
+Theme descriptions come from your lexicon TOML (data, not UI), so localizing
+themes is a matter of editing `description`/`hint` in the lexicon. Translations
+live in `chow/locale/<locale>/LC_MESSAGES/chow.po` — compile with
+`msgfmt chow.po -o chow.mo`.
+
 ### Helper commands
 
 ```bash
 chow update                # one step: mine the lexicon from history + regenerate
                            #   report with base+mined lexicon (single extraction)
-                           #   -> <root>/results/{lexicon.generated.toml,report.md,results.json}
+                           #   -> <root>/.chow/{lexicon.generated.toml,report.md,results.json}
 
-chow clean                 # remove chow artifacts (<root>/results/:
+chow clean                 # remove chow artifacts (<root>/.chow/:
 chow clean --dry-run       #   report.md, results.json, lexicon.generated.toml);
                            #   removes the results/ dir too if left empty
 ```
@@ -82,9 +112,9 @@ The tool detects what kind of root it is analyzing and adapts the scope:
 | **Outside a repo** | no `.git` found walking up | the given directory |
 
 The detected context is printed in the first line of the run, and the default
-output location is always the analyzed root's `results/` directory
-(`<root>/results/report.md`, `results.json`, `lexicon.generated.toml`).
-Tip: add `results/` to the root's `.gitignore` if you don't want the reports
+output location is always the analyzed root's `.chow/` directory
+(`<root>/.chow/report.md`, `results.json`, `lexicon.generated.toml`).
+Tip: add `.chow/` to the root's `.gitignore` if you don't want the reports
 versioned.
 
 Env vars: `OPENCODE_DB` (OpenCode SQLite path), `CLAUDE_PROJECTS` (Claude Code
@@ -145,10 +175,10 @@ Instead of hand-writing rules, let the tool derive them from your sessions:
 
 ```bash
 chow mine --root ~/git/myproject
-# writes <root>/results/lexicon.generated.toml
+# writes <root>/.chow/lexicon.generated.toml
 
 # review it (delete what doesn't make sense), then use it:
-chow --root ~/git/myproject --lexicon results/lexicon.generated.toml
+chow --root ~/git/myproject --lexicon .chow/lexicon.generated.toml
 ```
 
 How the miner works (no hardcoded classification):

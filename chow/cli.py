@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import __version__
+from .brief import write_brief
 from .claude import extract_claude
 from .lexicon import (
     default_lexicon_path,
@@ -26,7 +27,7 @@ from .opencode import extract_opencode
 from .report import render_markdown, write_json
 from .scope import describe_context, git_toplevel, normalize_directory, resolve_scope
 
-ARTIFACTS = ("report.md", "results.json", "lexicon.generated.toml")
+ARTIFACTS = ("report.md", "results.json", "lexicon.generated.toml", "brief.md")
 
 
 def parse_since(value: str) -> tuple[int, str]:
@@ -57,7 +58,7 @@ def _resolve_root(explicit: Path | None) -> Path:
 def _add_analysis_args(p: argparse.ArgumentParser, *, with_out: bool) -> None:
     p.add_argument("--root", type=Path, default=None,
                    help="raiz do projeto a analisar (default: toplevel do git do cwd; "
-                        "os resultados vão para <root>/results/)")
+                        "os artefatos vão para <root>/.chow/)")
     p.add_argument("--since", type=str, default="90d",
                    help="janela: '90d', '12w', '6m', '1y' ou YYYY-MM-DD (default: 90d)")
     p.add_argument("--source", choices=["opencode", "claude", "both"], default="both",
@@ -82,6 +83,9 @@ def _add_analysis_args(p: argparse.ArgumentParser, *, with_out: bool) -> None:
     p.add_argument("--lexicon", type=Path, default=None,
                    help="léxico TOML para estender/override (além dos defaults: pacote, "
                         "~/.config/chow/ e <root>/.chow.toml)")
+    p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto",
+                   help="idioma dos artefatos gerados — brief (default: auto = "
+                        "locale do sistema; via gettext)")
 
 
 def _extract_messages(args, scope, cutoff_ms: int, sources: list[str]) -> list[dict]:
@@ -182,7 +186,7 @@ def run_mine(argv: list[str]) -> int:
                    help="saída do léxico minerado (default: <root>/results/lexicon.generated.toml)")
     args = p.parse_args(argv)
     args.root = _resolve_root(args.root)
-    args.out = args.out or (args.root / "results" / "lexicon.generated.toml")
+    args.out = args.out or (args.root / ".chow" / "lexicon.generated.toml")
 
     cutoff_ms, since_desc = parse_since(args.since)
     exclude = [e.strip() for e in args.exclude.split(",") if e.strip()]
@@ -230,9 +234,9 @@ def run_update(argv: list[str]) -> int:
     p.add_argument("--max-complaint", type=int, default=12)
     args = p.parse_args(argv)
     args.root = _resolve_root(args.root)
-    args.out = args.out or (args.root / "results" / "report.md")
-    args.json = args.json or (args.root / "results" / "results.json")
-    generated = args.root / "results" / "lexicon.generated.toml"
+    args.out = args.out or (args.root / ".chow" / "report.md")
+    args.json = args.json or (args.root / ".chow" / "results.json")
+    generated = args.root / ".chow" / "lexicon.generated.toml"
 
     cutoff_ms, since_desc = parse_since(args.since)
     exclude = [e.strip() for e in args.exclude.split(",") if e.strip()]
@@ -269,11 +273,42 @@ def run_update(argv: list[str]) -> int:
     return 0
 
 
+def run_brief(argv: list[str]) -> int:
+    """`chow brief` — gera o prompt de handoff a partir do results.json."""
+    p = argparse.ArgumentParser(
+        prog="chow brief",
+        description="Gera .chow/brief.md — prompt pronto para o harness transformar "
+        "o feedback em melhorias (skills, AGENTS.md, docs, harness config).",
+    )
+    p.add_argument("--root", type=Path, default=None,
+                   help="raiz do projeto (default: toplevel do git do cwd)")
+    p.add_argument("--json", type=Path, default=None,
+                   help="results.json de entrada (default: <root>/.chow/results.json)")
+    p.add_argument("--out", type=Path, default=None,
+                   help="saída (default: <root>/.chow/brief.md)")
+    p.add_argument("--top", type=int, default=6,
+                   help="exemplos por tema no brief (default: 6)")
+    p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto",
+                   help="idioma do brief (default: auto = locale do sistema)")
+    args = p.parse_args(argv)
+    root = _resolve_root(args.root)
+    src = args.json or (root / ".chow" / "results.json")
+    if not src.is_file():
+        p.error(f"{src} não existe — rode 'chow update' (ou 'chow') primeiro.")
+    out = args.out or (root / ".chow" / "brief.md")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    lex = load_lexicon(discover_lexicon_paths(root, None))
+    write_brief(src, root, out, lex=lex, top_per_theme=args.top, lang=args.lang)
+    print(f"Brief gerado: {out.resolve()}")
+    print("Passe ao agente: 'Leia .chow/brief.md e execute a tarefa.'")
+    return 0
+
+
 def run_clean(argv: list[str]) -> int:
     """`chow clean` — remove os artefatos gerados pelo chow no rootdir."""
     p = argparse.ArgumentParser(
         prog="chow clean",
-        description="Remove os artefatos gerados pelo chow (<root>/results/): "
+        description="Remove os artefatos gerados pelo chow (<root>/.chow/): "
         "report.md, results.json e lexicon.generated.toml.",
     )
     p.add_argument("--root", type=Path, default=None,
@@ -282,7 +317,7 @@ def run_clean(argv: list[str]) -> int:
                    help="só mostra o que seria removido")
     args = p.parse_args(argv)
     root = _resolve_root(args.root)
-    resdir = root / "results"
+    resdir = root / ".chow"
     targets = [f for f in (resdir / name for name in ARTIFACTS) if f.is_file()]
     if not targets:
         print(f"Nada para limpar em {resdir}")
@@ -394,6 +429,8 @@ def main(argv: list[str] | None = None) -> int:
         return run_update(argv[1:])
     if argv and argv[0] == "clean":
         return run_clean(argv[1:])
+    if argv and argv[0] == "brief":
+        return run_brief(argv[1:])
     if argv and argv[0] == "upgrade":
         return run_upgrade(argv[1:])
 
@@ -409,8 +446,8 @@ def main(argv: list[str] | None = None) -> int:
                    version=f"chow {__version__}")
     args = p.parse_args(argv)
     args.root = _resolve_root(args.root)
-    args.out = args.out or (args.root / "results" / "report.md")
-    args.json = args.json or (args.root / "results" / "results.json")
+    args.out = args.out or (args.root / ".chow" / "report.md")
+    args.json = args.json or (args.root / ".chow" / "results.json")
 
     cutoff_ms, since_desc = parse_since(args.since)
     exclude = [e.strip() for e in args.exclude.split(",") if e.strip()]
