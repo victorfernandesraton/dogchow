@@ -41,6 +41,16 @@ chow --root ~/git/myproject \
   --lexicon my-lexicon.toml          # extra lexicon layer (see below)
 ```
 
+### Self-update
+
+```bash
+chow upgrade            # detects how it was installed and upgrades itself:
+                        #   uv tool install -> uv tool upgrade dogchow
+                        #   pipx            -> pipx upgrade dogchow
+                        #   local repo      -> git pull --ff-only + uv sync
+chow upgrade --check    # show install method + current version only
+```
+
 ### Helper commands
 
 ```bash

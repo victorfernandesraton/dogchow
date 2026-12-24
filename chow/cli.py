@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shutil
+import subprocess
 import sys
 from collections import Counter
 from datetime import datetime, timedelta
@@ -298,6 +300,90 @@ def run_clean(argv: list[str]) -> int:
     return 0
 
 
+def _detect_install() -> tuple[str, Path | None]:
+    """Detecta como o chow em execução foi instalado.
+
+    Retorna (método, projeto) onde projeto só preenche no modo fonte:
+    "uv" (uv tool install), "pipx", "source" (repo local) ou "unknown".
+    """
+    exe = Path(sys.argv[0]).resolve()
+    s = str(exe)
+    if ".local/share/uv/tools" in s:
+        return "uv", None
+    if "pipx" in s and "venvs" in s:
+        return "pipx", None
+    if ".venv" in exe.parts:
+        # uv run / python -m dentro do repo do próprio chow
+        project = exe.parents[2]  # .venv/bin/chow -> raiz do projeto
+        if (project / "pyproject.toml").is_file() and (project / "chow").is_dir():
+            return "source", project
+    return "unknown", None
+
+
+def _run_stream(cmd: list[str]) -> int:
+    print(f"$ {' '.join(cmd)}")
+    return subprocess.run(cmd).returncode
+
+
+def run_upgrade(argv: list[str]) -> int:
+    """`chow upgrade` — atualiza a própria ferramenta."""
+    p = argparse.ArgumentParser(
+        prog="chow upgrade",
+        description="Atualiza o chow (detecta se foi instalado via uv tool, pipx "
+        "ou está rodando do próprio repo).",
+    )
+    p.add_argument("--check", action="store_true",
+                   help="só mostra o método de instalação e a versão atual")
+    args = p.parse_args(argv)
+
+    method, project = _detect_install()
+    print(f"Versão atual: chow {__version__}")
+    if method == "uv":
+        print("Instalação: uv tool install dogchow")
+    elif method == "pipx":
+        print("Instalação: pipx install dogchow")
+    elif method == "source":
+        print(f"Instalação: fonte local ({project})")
+    else:
+        print("Instalação: desconhecida")
+        print("Atualize manualmente: uv tool upgrade dogchow | pipx upgrade dogchow")
+        return 1
+    if args.check:
+        return 0
+
+    if method == "uv":
+        rc = _run_stream(["uv", "tool", "upgrade", "dogchow"])
+        if rc != 0:
+            print("\nFallback: reinstale apontando a fonte atual:")
+            print("  uv tool install --reinstall dogchow <caminho-ou-url>")
+            return rc
+    elif method == "pipx":
+        rc = _run_stream(["pipx", "upgrade", "dogchow"])
+        if rc != 0:
+            print("\nFallback: pipx install --force dogchow <caminho-ou-url>")
+            return rc
+    else:  # source
+        if project is None:
+            return 1
+        has_remote = subprocess.run(
+            ["git", "-C", str(project), "remote", "get-url", "origin"],
+            capture_output=True,
+        ).returncode == 0
+        if has_remote:
+            rc = _run_stream(["git", "-C", str(project), "pull", "--ff-only"])
+            if rc != 0:
+                return rc
+        rc = _run_stream(["uv", "sync", "--project", str(project)])
+        if rc != 0:
+            return rc
+
+    # mostra a versão pós-atualização
+    which = shutil.which("chow")
+    if which:
+        subprocess.run([which, "--version"])
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "init":
@@ -308,13 +394,15 @@ def main(argv: list[str] | None = None) -> int:
         return run_update(argv[1:])
     if argv and argv[0] == "clean":
         return run_clean(argv[1:])
+    if argv and argv[0] == "upgrade":
+        return run_upgrade(argv[1:])
 
     p = argparse.ArgumentParser(
         prog="chow",
         description="Analisa sessões do OpenCode e Claude Code e ranqueia reclamações "
         "e pedidos de mudança do usuário por tema. Regras em TOML — veja "
-        "`chow init` para gerar um léxico editável e `chow update` para "
-        "minear o léxico do histórico e regenerar tudo.",
+        "`chow init` para gerar um léxico editável, `chow update` para "
+        "minear o léxico do histórico e `chow upgrade` para se auto-atualizar.",
     )
     _add_analysis_args(p, with_out=True)
     p.add_argument("--version", action="version",
