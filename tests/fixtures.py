@@ -45,7 +45,7 @@ CREATE TABLE part (
 """
 
 
-def make_opencode_db(path: Path) -> Path:
+def make_opencode_db(path: Path, directory: str = "/tmp/proj") -> Path:
     """SQLite sintético: uma sessão principal com 2 interações (reply + actions),
     uma sessão de subagente (a excluir) e uma duplicata legada (a deduplicar)."""
     conn = sqlite3.connect(path)
@@ -55,7 +55,7 @@ def make_opencode_db(path: Path) -> Path:
     conn.execute(
         "INSERT INTO session_v2 (id, project_id, parent_id, slug, directory, title,"
         " time_created, time_updated) VALUES ('ses_A', 'p', NULL, 'sess-a',"
-        " '/tmp/proj', 'Ajustar testes do app', 900, 900)")
+        " ?, 'Ajustar testes do app', 900, 900)", (directory,))
     msgs = [
         # user 1 (t=1000): reclamação real
         ("m_u1", "ses_A", "user", 1, 1000,
@@ -77,10 +77,12 @@ def make_opencode_db(path: Path) -> Path:
         ("m_a1", 1, "text", 1500, {"type": "text", "text": "Entendido, ajusto o teste."}),
         ("m_a1", 2, "tool", 1600, {"type": "tool", "name": "edit", "state": {
             "status": "completed",
-            "input": {"path": "/tmp/proj/src/app.ts", "oldString": "x", "newString": "y"}}}),
+            "input": {"path": directory + "/src/app.ts",
+                      "oldString": "x", "newString": "y"}}}),
         ("m_a1", 3, "tool", 1650, {"type": "tool", "name": "edit", "state": {
             "status": "completed",
-            "input": {"path": "/tmp/proj/src/app.ts", "oldString": "x2", "newString": "y2"}}}),
+            "input": {"path": directory + "/src/app.ts",
+                      "oldString": "x2", "newString": "y2"}}}),
         ("m_a1", 4, "text", 1700, {"type": "text", "text": "Pronto, teste reescrito."}),
         ("m_a2", 1, "text", 2500, {"type": "text", "text": "Rodando os testes agora."}),
         ("m_a2", 2, "tool", 2600, {"type": "tool", "name": "shell", "state": {
@@ -96,7 +98,7 @@ def make_opencode_db(path: Path) -> Path:
     conn.execute(
         "INSERT INTO session_v2 (id, project_id, parent_id, slug, directory, title,"
         " time_created, time_updated) VALUES ('ses_SUB', 'p', 'ses_A', 'sess-sub',"
-        " '/tmp/proj', 'sub', 950, 950)")
+        " ?, 'sub', 950, 950)", (directory,))
     conn.execute(
         "INSERT INTO session_message (id, session_id, type, seq, time_created,"
         " time_updated, data) VALUES ('m_sub_u', 'ses_SUB', 'user', 1, 1100, 1100,"
@@ -106,7 +108,7 @@ def make_opencode_db(path: Path) -> Path:
     conn.execute(
         "INSERT INTO session (id, project_id, parent_id, slug, directory, title,"
         " time_created, time_updated) VALUES ('ses_A', 'p', NULL, 'sess-a',"
-        " '/tmp/proj', 'Ajustar testes do app', 900, 900)")
+        " ?, 'Ajustar testes do app', 900, 900)", (directory,))
     conn.execute(
         "INSERT INTO message (id, session_id, time_created, time_updated, data)"
         " VALUES ('m_u1', 'ses_A', 1000, 1000, ?)",
