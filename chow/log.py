@@ -13,23 +13,29 @@ import os
 import time
 from collections.abc import Callable
 from contextlib import contextmanager
+from dataclasses import dataclass, field
 from typing import ParamSpec, TypeVar
 
 _logger = logging.getLogger("chow")
 
 
+@dataclass
 class _State:
-    verbose = False
+    verbose: bool = False
     t0: float = 0.0
+    phases: list[tuple[str, float]] = field(
+        default_factory=list,
+    )  # (operação, duração própria)
 
 
 _state = _State()
 
 
 def setup_logging(verbose: bool) -> None:
-    """Configura nível/formato e zera o relógio do verbose."""
+    """Configura nível/formato e zera o relógio e o mapa de fases."""
     _state.verbose = verbose
     _state.t0 = time.monotonic()
+    _state.phases = []
     level = logging.DEBUG if verbose else logging.WARNING
     logging.basicConfig(
         level=level,
@@ -38,21 +44,24 @@ def setup_logging(verbose: bool) -> None:
         force=True,
     )
     _logger.setLevel(level)
-    if verbose:
-        _logger.debug("startup")
 
 
 def timing(label: str) -> None:
-    """Log com tempo acumulado desde o startup (só em verbose)."""
+    """Log com tempo ACUMULADO desde o startup (deixar explícito no rótulo)."""
     if _state.verbose:
-        _logger.debug("%s (+%.2fs)", label, time.monotonic() - _state.t0)
+        _logger.debug("%s — total +%.2fs", label, time.monotonic() - _state.t0)
 
 
 @contextmanager
-def operation(label: str, detail: str = ""):
-    """Context manager de operação: ▶ início + ✓ fim com duração.
+def operation(
+    label: str,
+    detail: str = "",
+    detail_end: Callable[[], str] | None = None,
+):
+    """Context manager de operação: ▶ início + ✓ fim com DURAÇÃO PRÓPRIA.
 
-    Só em verbose; em silêncio é um no-op transparente.
+    ``detail_end`` é avaliado no fim (ex.: contagens que só existem depois).
+    Registra a fase para ``summary()``. Só em verbose; silêncio = no-op.
     """
     if not _state.verbose:
         yield
@@ -65,7 +74,20 @@ def operation(label: str, detail: str = ""):
     except Exception:
         _logger.debug("✗ %s falhou (+%.2fs)", shown, time.monotonic() - t)
         raise
-    _logger.debug("✓ %s (+%.2fs)", shown, time.monotonic() - t)
+    duration = time.monotonic() - t
+    end_shown = f"{label} ({detail_end()})" if detail_end is not None else shown
+    _logger.debug("✓ %s (+%.2fs)", end_shown, duration)
+    _state.phases.append((shown, duration))
+
+
+def summary() -> None:
+    """Mapa final: quem gastou quanto (só em verbose)."""
+    if not _state.verbose:
+        return
+    _logger.debug("── fases:")
+    for name, duration in _state.phases:
+        _logger.debug("· %s: %.2fs", name, duration)
+    _logger.debug("· total: %.2fs", time.monotonic() - _state.t0)
 
 
 _P = ParamSpec("_P")
@@ -73,7 +95,8 @@ _R = TypeVar("_R")
 
 
 def logged(
-    label: str, detail: Callable[..., str] | None = None,
+    label: str,
+    detail: Callable[..., str] | None = None,
 ) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
     """Decorador de operação: configura o log, marca ▶ início e ✓ fim.
 
@@ -81,6 +104,7 @@ def logged(
     montar a linha de contexto (ex.: contagens, modo de colheita).
     Configura o ``setup_logging`` com a flag/env ANTES de logar o início.
     """
+
     def deco(fn: Callable[_P, _R]) -> Callable[_P, _R]:
         @functools.wraps(fn)
         def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
@@ -101,12 +125,15 @@ def logged(
             try:
                 result = fn(*args, **kwargs)
             except Exception:
-                _logger.debug("✗ %s falhou (+%.2fs)", shown,
-                              time.monotonic() - t)
+                _logger.debug(
+                    "✗ %s falhou (+%.2fs)", shown, time.monotonic() - t,
+                )
                 raise
             _logger.debug("✓ %s (+%.2fs)", shown, time.monotonic() - t)
             return result
+
         return wrapper
+
     return deco
 
 

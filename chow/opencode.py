@@ -22,6 +22,8 @@ import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
 
+from .log import operation
+
 DEFAULT_DB = Path.home() / ".local/share/opencode/opencode.db"
 
 REPLY_LIMIT = 600
@@ -286,22 +288,32 @@ class _Loader:
             self.merged[mid] = _interaction(sid, directory, title, mts, text)
 
     def assistant_texts(self) -> None:
-        for tpl in (_TPL_V2_ASSISTANT, _TPL_LEGACY_ASSISTANT):
-            sql = tpl.format(**self._parts())
-            rows = self.conn.execute(sql, self._params()).fetchall()
-            for sid, ts, data in rows:
-                t = _user_text(data)  # mesmo formato {"type":"text","text":…}
-                if t.strip():
-                    self.asst.setdefault(sid, []).append((ts, t))
+        with operation(
+            "load agent replies",
+            detail_end=lambda: f"{sum(len(v) for v in self.asst.values())}"
+            " texts",
+        ):
+            for tpl in (_TPL_V2_ASSISTANT, _TPL_LEGACY_ASSISTANT):
+                sql = tpl.format(**self._parts())
+                rows = self.conn.execute(sql, self._params()).fetchall()
+                for sid, ts, data in rows:
+                    t = _user_text(data)  # {"type":"text","text":…}
+                    if t.strip():
+                        self.asst.setdefault(sid, []).append((ts, t))
 
     def tool_actions(self) -> None:
-        for tpl in (_TPL_V2_TOOLS, _TPL_LEGACY_TOOLS):
-            sql = tpl.format(**self._parts())
-            rows = self.conn.execute(sql, self._params()).fetchall()
-            for sid, ts, data in rows:
-                a = _action_from_tool(data, self.base_dir)
-                if a:
-                    self.tools.setdefault(sid, []).append((ts, a))
+        with operation(
+            "load agent actions (tool parts)",
+            detail_end=lambda: f"{sum(len(v) for v in self.tools.values())}"
+            " actions",
+        ):
+            for tpl in (_TPL_V2_TOOLS, _TPL_LEGACY_TOOLS):
+                sql = tpl.format(**self._parts())
+                rows = self.conn.execute(sql, self._params()).fetchall()
+                for sid, ts, data in rows:
+                    a = _action_from_tool(data, self.base_dir)
+                    if a:
+                        self.tools.setdefault(sid, []).append((ts, a))
 
     def _parts(self) -> dict[str, str]:
         clause, _params = self.sc.clauses_and_params()
@@ -328,6 +340,13 @@ class _Loader:
         return tuple(params)
 
     def pair_sessions(self) -> None:
+        with operation(
+            "pair interactions (user + reply + actions)",
+            detail_end=lambda: f"{len(self.merged)} paired",
+        ):
+            self._pair_all()
+
+    def _pair_all(self) -> None:
         by_user_session: dict[str, list[dict]] = {}
         for rec in self.merged.values():
             by_user_session.setdefault(rec["session_id"], []).append(rec)

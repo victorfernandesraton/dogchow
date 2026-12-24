@@ -45,7 +45,7 @@ from .lexicon import (
     init_lexicon,
     load_lexicon,
 )
-from .log import logged, operation, timing
+from .log import logged, operation, setup_logging, summary, timing
 from .opencode import _active_session_ids, _Scope, extract_opencode
 from .scope import (
     describe_context,
@@ -391,6 +391,7 @@ def run_curate(args) -> int:
             path=(_interactions_path(args.root)).resolve(),
         ),
     )
+    summary()
     return 0
 
 
