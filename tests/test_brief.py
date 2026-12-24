@@ -1,10 +1,10 @@
-"""Testes do brief (taxonomia, dossiê embutido, signals opcional)."""
+"""Testes do report (estatísticas por padrão, taxonomia, dossiê por sessão)."""
 
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from chow.brief import render_brief
+from chow.brief import render_report
 from chow.lexicon import default_lexicon_path, load_lexicon
 
 CURATED = [
@@ -17,14 +17,8 @@ CURATED = [
      "text": "o gate de CTA é no BFF", "reply": "Entendi.", "actions": []},
 ]
 
-SIGNALS = {"candidates": [
-    {"id": "a1", "top_theme": "tests", "complaint_score": 6.0,
-     "matched_terms": ["mock", "fixture"], "date": "2026-12-01", "repo": "popbff",
-     "text": "nada de mock, teste levantando o app", "time_ms": 1000},
-]}
 
-
-class TestBrief(unittest.TestCase):
+class TestReport(unittest.TestCase):
     def setUp(self):
         self._tmp = TemporaryDirectory()
         self.root = Path(self._tmp.name)
@@ -33,10 +27,10 @@ class TestBrief(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
-    def _render(self, signals=None, group="session", cap=40):
-        return render_brief(CURATED, self.root, lex=self.lex,
-                            top_per_theme=6, lang="en", group=group,
-                            dossier_cap=cap, signals=signals)
+    def _render(self, group="session", cap=40):
+        return render_report(CURATED, self.root, lex=self.lex,
+                             top_per_theme=6, lang="en", group=group,
+                             dossier_cap=cap)
 
     def test_taxonomia_presente(self):
         text = self._render()
@@ -44,9 +38,19 @@ class TestBrief(unittest.TestCase):
             self.assertIn(cat, text)
         self.assertIn("Litmus test", text)
 
+    def test_estatisticas_por_padrao(self):
+        text = self._render()
+        self.assertIn("## Recurring pain points (statistics)", text)
+        self.assertIn("| tests — Tests (", text)   # ranking automático
+        self.assertIn("evidence: [a1]", text)      # diretriz com id
+
+    def test_nenhuma_mencao_a_signals(self):
+        text = self._render()
+        self.assertNotIn("signals", text.lower())
+
     def test_dossie_com_par_user_agent(self):
         text = self._render()
-        self.assertIn("## Interaction dossier", text)
+        self.assertIn("## Interactions (curated, grouped by session)", text)
         self.assertIn("## T1", text)
         self.assertIn("**user:**", text)
         self.assertIn("**agent:**", text)
@@ -55,16 +59,6 @@ class TestBrief(unittest.TestCase):
     def test_cap_limita_dossie(self):
         text = self._render(cap=1)
         self.assertEqual(text.count("**user:**"), 1)
-
-    def test_signals_ausente_deixa_isso_explcito(self):
-        text = self._render()
-        self.assertIn("No signals data yet", text)
-
-    def test_signals_presente_traz_diretrizes(self):
-        text = self._render(signals=SIGNALS)
-        self.assertIn("## Signals", text)
-        self.assertIn("54×" if False else "1×", text)  # diretriz com contagem
-        self.assertIn("| tests — Tests (", text)
 
     def test_group_flat_nao_agrupa_por_sessao(self):
         text = self._render(group="score")

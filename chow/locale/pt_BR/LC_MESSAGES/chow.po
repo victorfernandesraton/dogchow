@@ -693,3 +693,21 @@ msgstr "sem resposta embutida"
 
 msgid "user"
 msgstr "usuário"
+
+msgid "This tool does not classify anything for you: chow curates the material and the judgment is organic — yours, reading the real interactions. Below: the **interaction dossier** (user + agent reply pairs) for your own reading."
+msgstr "Esta ferramenta não classifica nada por você: o chow curadoria o material e o julgamento é orgânico — seu, lendo as interações reais. Abaixo: o **dossiê de interações** (pares usuário + resposta do agente) para a sua própria leitura."
+
+msgid "{n} candidates were also distilled into signal directives (heuristic hints) — see the Signals section below."
+msgstr "{n} candidatas também foram destiladas em diretrizes de sinal (pistas heurísticas) — veja a seção Signals abaixo."
+
+msgid "The optional signal layer is off; the material above is complete for organic judgment."
+msgstr "A camada opcional de sinais está desligada; o material acima é suficiente para o julgamento orgânico."
+
+msgid "Optional references in the same folder: `interactions.json` (every interaction, including the marked-noisy ones)."
+msgstr "Referências opcionais na mesma pasta: `interactions.json` (todas as interações, inclusive as marcadas como ruído)."
+
+msgid "Signal artifacts: `signals.json`, `signals-report.md`, `candidates.csv`, `lexicon.generated.toml`."
+msgstr "Artefatos de sinais: `signals.json`, `signals-report.md`, `candidates.csv`, `lexicon.generated.toml`."
+
+msgid "## Signals — optional heuristic hints (not judgment)"
+msgstr "## Signals — pistas heurísticas opcionais (não julgamento)"

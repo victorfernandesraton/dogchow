@@ -2,8 +2,7 @@
 
 Pipeline default (sem subcomando): curar — extrair interações (user + reply +
 ações do agente), marcar ruído e gravar ``<root>/.chow/``: interactions.json,
-dossier.md e brief.md (o handoff de julgamento orgânico). Toda a camada
-heurística (mine/discover/report por temas) vive em ``chow signals``.
+dossier.md e report.md (o documento único de julgamento orgânico).
 """
 
 from __future__ import annotations
@@ -21,9 +20,9 @@ from pathlib import Path
 
 from . import __version__
 from .agentsdoc import inject as inject_agents_doc, render_snippet
-from .brief import render_brief
+from .brief import write_report
 from .claude import extract_claude
-from .dossier import render_dossier, render_digest
+from .dossier import render_digest
 from .evidence import (
     filter_candidates,
     make_id,
@@ -43,20 +42,16 @@ from .lexicon import (
     init_lexicon,
     load_lexicon,
 )
-from .mine import discover_themes, mine_lexicon, render_discovery
 from .opencode import extract_opencode
 from .report import render_markdown, theme_name, theme_title, write_json
 from .scope import describe_context, git_toplevel, normalize_directory, resolve_scope
 
-ARTIFACTS = ("interactions.json", "dossier.md", "brief.md", "signals.json",
-             "signals-report.md", "lexicon.generated.toml", "candidates.csv")
+ARTIFACTS = ("interactions.json", "report.md")
 
 SUBCOMMANDS: dict[str, str] = {
-    "dossier": "regenerate/print the curated material (group by session or score)",
+    "report": "regenerate/print report.md (the single judgment document)",
     "digest": "context onboarding for a repo (rules, recent decisions, neighbours)",
-    "brief": "regenerate/print the judgment handoff (taxonomy + dossier + signals)",
     "evidence": "filterable evidence table (csv/tsv)",
-    "signals": "heuristic layer: mine / discover / report (optional, not judgment)",
     "init": "copy the bundled lexicon.toml for editing",
     "init-agents": "document chow in the project's AGENTS.md (idempotent)",
     "clean": "remove chow artifacts (.chow/)",
@@ -155,18 +150,6 @@ def _curate(args, scope, lex, cutoff_ms: int, sources: list[str]) -> list[dict]:
     return [m for m in raw if m.get("repo") is not None]
 
 
-def _signals_payload(root: Path, lex) -> dict | None:
-    """Signals.json (heurística opcional), se existir."""
-    path = root / ".chow" / "signals.json"
-    if not path.is_file():
-        return None
-    data = json.loads(path.read_text(encoding="utf-8"))
-    return {"candidates": data.get("candidates", [])}
-
-
-# ------------------------------------------------------------- default: curar
-
-
 def run_curate(args) -> int:
     set_lang(args.lang)
     cutoff_ms, since_desc, exclude, sources, scope, lex = _prepare(args)
@@ -178,14 +161,9 @@ def run_curate(args) -> int:
     write_interactions(_interactions_path(args.root), interactions, scope, since_desc)
 
     curated_list = curated(interactions)
-    (out_dir / "dossier.md").write_text(
-        render_dossier(curated_list, group="session",
-                       title=f"{args.root.name} · {since_desc}"),
-        encoding="utf-8")
-    brief_path = out_dir / "brief.md"
-    from .brief import write_brief
-    write_brief(curated_list, args.root, brief_path, lex=lex,
-                lang=args.lang, signals=_signals_payload(args.root, lex))
+    report_path = out_dir / "report.md"
+    write_report(curated_list, args.root, report_path, lex=lex,
+                 lang=args.lang, title=f"{args.root.name} · {since_desc}")
 
     noisy = len(interactions) - len(curated_list)
     print(_("Interactions: {total} (curated: {kept}, marked noisy: {noisy}) "
@@ -193,28 +171,28 @@ def run_curate(args) -> int:
         total=len(interactions), kept=len(curated_list), noisy=noisy,
         sessions=len({m.get("session_id") for m in interactions})))
     print()
-    print(_("Interactions: {path}").format(
-        path=(_interactions_path(args.root)).resolve()))
-    print(_("Dossier: {path}").format(path=(out_dir / "dossier.md").resolve()))
-    print(_("Brief:   {path}").format(path=brief_path.resolve()))
+    print(_("Report: {path}").format(path=report_path.resolve()))
+    print(_("Data:    {path}").format(path=(_interactions_path(args.root)).resolve()))
     return 0
 
 
 # ------------------------------------------------------------------- dossier
 
 
-def run_dossier(argv: list[str]) -> int:
+def run_report(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
-        prog="chow dossier",
-        description=_("Regenerate/print the curated material "
-                      "(group by session or flat by recency)."))
+        prog="chow report",
+        description=_("Regenerate/print report.md — the single judgment "
+                      "document (task, taxonomy, interactions)."))
     p.add_argument("--root", type=Path, default=None)
     p.add_argument("--json", type=Path, default=None,
                    help=_("input interactions.json (default: <root>/.chow/interactions.json)"))
     p.add_argument("--group", choices=["session", "score"], default="session",
-                   help=_("grouping: by session (context) or flat (default: session)"))
+                   help=_("interactions grouped by session or flat (default: session)"))
+    p.add_argument("--dossier", type=int, default=40,
+                   help=_("max interactions embedded (default: 40)"))
     p.add_argument("--stdout", action="store_true",
-                   help=_("print to stdout instead of writing dossier.md"))
+                   help=_("print to stdout instead of writing report.md"))
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
     args = p.parse_args(argv)
     set_lang(args.lang)
@@ -223,19 +201,17 @@ def run_dossier(argv: list[str]) -> int:
     if not src.is_file():
         p.error(f"{src} {_('does not exist — run')} 'chow' {_('first.')}")
     interactions, _meta = load_interactions(src)
-    text = render_dossier(curated(interactions), group=args.group,
-                          title=f"{root.name}")
+    lex = load_lexicon(discover_lexicon_paths(root, None))
+    text = render_report(curated(interactions), root, lex=lex,
+                         group=args.group, dossier_cap=args.dossier)
     if args.stdout:
         sys.stdout.write(text)
         return 0
-    out = root / ".chow" / "dossier.md"
+    out = root / ".chow" / "report.md"
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(text, encoding="utf-8")
-    print(_("Dossier written: {path}").format(path=out.resolve()))
+    print(_("Report written: {path}").format(path=out.resolve()))
     return 0
-
-
-# -------------------------------------------------------------------- digest
 
 
 def run_digest(argv: list[str]) -> int:
@@ -276,44 +252,6 @@ def run_digest(argv: list[str]) -> int:
 
 
 # --------------------------------------------------------------------- brief
-
-
-def run_brief(argv: list[str]) -> int:
-    p = argparse.ArgumentParser(
-        prog="chow brief",
-        description=_("Regenerate/print the judgment handoff: organic task, "
-                      "taxonomy (doc/agentic/harness/code), dossier and optional "
-                      "signals."),
-    )
-    p.add_argument("--root", type=Path, default=None)
-    p.add_argument("--json", type=Path, default=None,
-                   help=_("input interactions.json"))
-    p.add_argument("--group", choices=["session", "score"], default="session")
-    p.add_argument("--dossier", type=int, default=40,
-                   help=_("max interactions embedded in the dossier (default: 40)"))
-    p.add_argument("--stdout", action="store_true")
-    p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
-    args = p.parse_args(argv)
-    set_lang(args.lang)
-    root = _resolve_root(args.root)
-    src = args.json or _interactions_path(root)
-    if not src.is_file():
-        p.error(f"{src} {_('does not exist — run')} 'chow' {_('first.')}")
-    interactions, _meta = load_interactions(src)
-    lex = load_lexicon(discover_lexicon_paths(root, None))
-    text = render_brief(curated(interactions), root, lex=lex,
-                        group=args.group, dossier_cap=args.dossier,
-                        signals=_signals_payload(root, lex))
-    if args.stdout:
-        sys.stdout.write(text)
-        return 0
-    out = root / ".chow" / "brief.md"
-    out.write_text(text, encoding="utf-8")
-    print(_("Brief written: {path}").format(path=out.resolve()))
-    return 0
-
-
-# ------------------------------------------------------------------ evidence
 
 
 def run_evidence(argv: list[str]) -> int:
@@ -367,165 +305,6 @@ def run_evidence(argv: list[str]) -> int:
     return 0
 
 
-# ------------------------------------------------------------------- signals
-
-
-def run_signals(argv: list[str]) -> int:
-    p = argparse.ArgumentParser(
-        prog="chow signals",
-        description=_("Optional heuristic layer (mine / discover / report). "
-                      "Signals are leads, not judgment — never part of the "
-                      "default path."),
-    )
-    sub = p.add_subparsers(dest="mode", required=True, metavar="mode")
-
-    sp_mine = sub.add_parser("mine", help=_("mine rules from classified interactions"))
-    sp_mine.add_argument("--root", type=Path, default=None)
-    sp_mine.add_argument("--strong", type=float, default=6.0)
-    sp_mine.add_argument("--min-support", type=int, default=4)
-    sp_mine.add_argument("--min-lift", type=float, default=2.0)
-    sp_mine.add_argument("--max-per-theme", type=int, default=12)
-    sp_mine.add_argument("--max-complaint", type=int, default=12)
-
-    sp_disc = sub.add_parser("discover", help=_("propose new themes from the "
-                                                "unclassified pool (preview by default)"))
-    sp_disc.add_argument("--root", type=Path, default=None)
-    sp_disc.add_argument("--append", action="store_true")
-    sp_disc.add_argument("--overwrite", action="store_true")
-    sp_disc.add_argument("--into", type=Path, default=None)
-    sp_disc.add_argument("--min-support", type=int, default=4)
-    sp_disc.add_argument("--max-themes", type=int, default=5)
-    sp_disc.add_argument("--min-score", type=float, default=0.0)
-    sp_disc.add_argument("--top", type=int, default=8)
-
-    sp_rep = sub.add_parser("report", help=_("theme-ranked report + signals.json"))
-    sp_rep.add_argument("--root", type=Path, default=None)
-    sp_rep.add_argument("--top", type=int, default=10)
-
-    args = p.parse_args(argv)
-    root = _resolve_root(args.root)
-    src = _interactions_path(root)
-    if not src.is_file():
-        p.error(f"{src} {_('does not exist — run')} 'chow' {_('first.')}")
-    interactions, _meta = load_interactions(src)
-    lex = load_lexicon(discover_lexicon_paths(root, None))
-
-    if args.mode == "mine":
-        # score tudo (signals), mina as classificadas
-        scored = []
-        for m in interactions:
-            if m.get("noisy"):
-                continue
-            m.update(lex.score(m.get("text", "")))
-            scored.append(m)
-        params = f"--strong {args.strong}, --min-support {args.min_support}, " \
-                 f"--min-lift {args.min_lift}"
-        toml_text, summary = mine_lexicon(scored, lex,
-                                          threshold=2.0, strong=args.strong,
-                                          min_support=args.min_support,
-                                          min_lift=args.min_lift,
-                                          max_per_theme=args.max_per_theme,
-                                          max_complaint=args.max_complaint,
-                                          params_desc=params)
-        out = root / ".chow" / "lexicon.generated.toml"
-        out.write_text(toml_text, encoding="utf-8")
-        print(_("Mined messages: {n}").format(n=len(scored)))
-        print(_("Proposed rules: {n}").format(n=sum(summary.values())))
-        for name, count in sorted(summary.items(), key=lambda kv: -kv[1]):
-            print(f"  {name}: {count}")
-        print(_("Mined lexicon: {}").format(out.resolve()))
-        return 0
-
-    if args.mode == "discover":
-        scored = []
-        for m in interactions:
-            if m.get("noisy"):
-                continue
-            m.update(lex.score(m.get("text", "")))
-            scored.append(m)
-        pool = [m for m in scored
-                if not m.get("top_theme") and m.get("complaint_score", 0) >= args.min_score]
-        proposals, summary = discover_themes(
-            pool, [m["text"] for m in scored], lex,
-            min_support=args.min_support, max_themes=args.max_themes,
-            max_rules=args.top)
-        params = (f"min-support={args.min_support}, max-themes={args.max_themes}")
-        text = render_discovery(proposals, summary, params)
-        covered = summary.get("covered", 0)
-        print(_("{n} themes proposed covering {m} of {total} pool messages "
-                "({pct}%).").format(
-            n=len(proposals), m=covered, total=summary.get("pool", len(pool)),
-            pct=round(100 * covered / summary["pool"]) if summary.get("pool") else 0))
-        for prop in proposals:
-            print(f"  {prop['name']}: {prop['count']} {_('messages')}")
-        target = args.into or (root / ".chow" / "lexicon.generated.toml")
-        if not args.append and not args.overwrite:
-            sys.stdout.write(text)
-            return 0
-        existing_patterns = []
-        if target.is_file():
-            try:
-                tdata = json.loads(json.dumps(
-                    __import__("tomllib").loads(target.read_text(encoding="utf-8"))))
-                for t in tdata.get("theme", []):
-                    for r in t.get("rules", []):
-                        existing_patterns.append(re.compile(r["pattern"], re.IGNORECASE))
-            except Exception:
-                pass
-        kept = []
-        n_new = 0
-        for prop in proposals:
-            new_rules = [r for r in prop["rules"]
-                         if not any(pat.search(r[0]) for pat in existing_patterns)]
-            if not new_rules:
-                continue
-            kept.append({**prop, "rules": new_rules})
-            n_new += len(new_rules)
-        if not kept:
-            print(_("Nothing new to add — all discovered rules already exist "
-                    "in {path}.").format(path=target.resolve()))
-            return 0
-        text = render_discovery(kept, summary, params, header=False)
-        mode = "a" if args.append else "w"
-        pre = "\\n" if (args.append and target.is_file() and target.stat().st_size) else ""
-        with target.open(mode, encoding="utf-8") as fh:
-            if pre:
-                fh.write("\n")
-            fh.write(text)
-        print(_("Appended {n} rules for {t} themes into {path}").format(
-            n=n_new, t=len(kept), path=target.resolve()) if args.append
-            else _("Overwrote {path} with {n} discovered themes.").format(
-                path=target.resolve(), n=len(kept)))
-        return 0
-
-    # report
-    scored = []
-    for m in interactions:
-        if m.get("noisy"):
-            continue
-        m.update(lex.score(m.get("text", "")))
-        scored.append(m)
-    candidates = [m for m in scored if m.get("complaint_score", 0) >= 2.0]
-    candidates.sort(key=lambda m: (-m["complaint_score"], -m.get("time_ms", 0)))
-    out_dir = root / ".chow"
-    out_dir.mkdir(parents=True, exist_ok=True)
-    report = render_markdown(scored, candidates, resolve_scope(root, []),
-                             {"since_desc": "all curated", "sources": ["signals"],
-                              "exclude": [], "threshold": 2.0,
-                              "top": args.top, "n_sessions":
-                                  len({m.get("session_id") for m in scored})},
-                             lex=lex)
-    (out_dir / "signals-report.md").write_text(report, encoding="utf-8")
-    write_json(out_dir / "signals.json", scored, candidates)
-    write_candidates(out_dir / "candidates.csv", candidates)
-    print(_("Signals report: {path}").format(
-        path=(out_dir / "signals-report.md").resolve()))
-    print(_("Candidates: {n} (brief now embeds the signals section)").format(
-        n=len(candidates)))
-    return 0
-
-
-# ------------------------------------------------------------------ utilities
 
 
 def run_init(argv: list[str]) -> int:
@@ -729,11 +508,9 @@ def main(argv: list[str] | None = None) -> int:
     set_lang("auto")  # help já sai no idioma do ambiente
     if argv and argv[0] in SUBCOMMANDS:
         return {
-            "dossier": run_dossier,
+            "report": run_report,
             "digest": run_digest,
-            "brief": run_brief,
             "evidence": run_evidence,
-            "signals": run_signals,
             "init": run_init,
             "init-agents": run_agents_doc,
             "clean": run_clean,
