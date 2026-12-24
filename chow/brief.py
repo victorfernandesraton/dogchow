@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .i18n import _, resolve_lang, set_lang
+from .dossier import render_groups
 from .report import theme_hint, theme_title
 
 
@@ -61,26 +62,28 @@ def _directives(candidates: list[dict], top_per_theme: int) -> dict[str, list[di
 
 
 def render_brief(
-    data: dict,
+    curated: list[dict],
     root: Path,
     lex=None,
     top_per_theme: int = 6,
     lang: str = "auto",
-    report_text: str | None = None,
     scope_desc: str | None = None,
-    dossier_cap: int = 25,
+    dossier_cap: int = 40,
+    group: str = "session",
+    signals: dict | None = None,
 ) -> str:
-    """Gera o texto do brief: diretrizes prescritivas + contexto embutido."""
+    """Gera o brief: dossiê de interações + taxonomia + sinais (opcional)."""
     code = set_lang(lang)
 
-    candidates: list[dict] = data.get("candidates", [])
+    total = len(curated)
+    candidates: list[dict] = (signals or {}).get("candidates", [])
     by_theme: Counter[str] = Counter(
-        m["top_theme"] for m in candidates if m["top_theme"]
+        m["top_theme"] for m in candidates if m.get("top_theme")
     )
     no_theme = sum(1 for m in candidates if not m.get("top_theme"))
-    total = len(candidates)
-    directives = _directives(candidates, top_per_theme)
-    dossier = sorted(candidates, key=lambda m: -m.get("complaint_score", 0))[:dossier_cap]
+    directives = _directives(candidates, top_per_theme) if candidates else {}
+    # dossiê embutido: as sessões mais recentes até o cap
+    dossier = sorted(curated, key=lambda m: -m.get("time_ms", 0))[:dossier_cap]
 
     L = []
     L.append(_("# chow handoff — from real interactions to rules, configs and harness"))
@@ -156,54 +159,44 @@ def render_brief(
         L.append(_("No interactions embedded (raise --dossier or run a fresh "
                    "analysis)."))
         L.append("")
-    for m in dossier:
-        L.append(f"- [{m.get('id', '')}] {_('score')} {m.get('complaint_score', '')} · "
-                 f"{m.get('date', '')} · {m.get('repo', '')}")
-        L.append(f"  **{_('user')}:** “{_quote(m.get('text', ''))}”")
-        reply = m.get("reply", "")
-        L.append(f"  **{_('agent')}:** “{reply}”" if reply
-                 else f"  **{_('agent')}:** ({_('no embedded reply')})")
+    else:
+        L.append(render_groups(dossier, group=group))
         L.append("")
 
     L.append(_("## Signals — heuristic-derived suggestions (hints, not judgment)"))
     L.append(_("*Derived by chow's optional signal layer; treat as leads to "
                "check against the dossier, not as conclusions.*"))
     L.append("")
-    L.append("")
-    ranked = sorted(directives, key=lambda t: -by_theme[t])
-    if not directives:
-        L.append(_("No repeated pain points detected — nothing to apply."))
+    if not signals:
+        L.append(_("No signals data yet — run `chow signals report` to embed "
+                   "heuristic hints here."))
         L.append("")
-    for theme in ranked:
-        L.append(f"### {theme_title(theme, lex)}")
-        L.append("")
-        hint = theme_hint(theme, lex)
-        if hint:
-            L.append(hint)
+    else:
+        ranked = sorted(directives, key=lambda t: -by_theme[t])
+        if not ranked:
+            L.append(_("No repeated pain points detected — nothing to apply."))
             L.append("")
-        for d in directives[theme]:
-            repos = ", ".join(f"{r} ({n})" for r, n in d["repos"].most_common(3))
-            L.append(f"- “{d['text']}”")
-            L.append(_("  {count}× · repos: {repos} · evidence: {evidence}").format(
-                count=d["count"], repos=repos,
-                evidence=" ".join(f"[{i}]" for i in d["ids"])))
-        L.append("")
-
-    L.append(_("## Context: theme ranking"))
-    L.append("")
-    L.append(_("| Theme | Messages |"))
-    L.append("|------|-----------|")
-    themes_order = [t.name for t in lex.themes] if lex else sorted(by_theme)
-    for theme in sorted(themes_order, key=lambda t: -by_theme[t]):
-        L.append(f"| {theme_title(theme, lex)} | {by_theme[theme]} |")
-    if no_theme:
-        L.append(f"| {_('no theme')} | {no_theme} |")
-    L.append("")
-
-    if report_text:
-        L.append(_("## Appendix: full analysis report"))
-        L.append("")
-        L.append(report_text.rstrip())
+        for theme in ranked:
+            L.append(f"### {theme_title(theme, lex)}")
+            L.append("")
+            hint = theme_hint(theme, lex)
+            if hint:
+                L.append(hint)
+                L.append("")
+            for d in directives[theme]:
+                repos = ", ".join(f"{r} ({n})" for r, n in d["repos"].most_common(3))
+                L.append(f"- “{d['text']}”")
+                L.append(_("  {count}× · repos: {repos} · evidence: {evidence}").format(
+                    count=d["count"], repos=repos,
+                    evidence=" ".join(f"[{i}]" for i in d["ids"])))
+            L.append("")
+        L.append(_("| Theme | Messages |"))
+        L.append("|------|-----------|")
+        themes_order = [t.name for t in lex.themes] if lex else sorted(by_theme)
+        for theme in sorted(themes_order, key=lambda t: -by_theme[t]):
+            L.append(f"| {theme_title(theme, lex)} | {by_theme[theme]} |")
+        if no_theme:
+            L.append(f"| {_('no theme')} | {no_theme} |")
         L.append("")
 
     L.append(_("Optional references in the same folder: `candidates.csv` "
@@ -218,23 +211,20 @@ def render_brief(
 
 
 def write_brief(
-    results_json: Path,
+    curated: list[dict],
     root: Path,
     out: Path,
     lex=None,
     top_per_theme: int = 6,
     lang: str = "auto",
-    report_path: Path | None = None,
-    dossier_cap: int = 25,
+    dossier_cap: int = 40,
+    group: str = "session",
+    signals: dict | None = None,
 ) -> Path:
-    data = json.loads(results_json.read_text(encoding="utf-8"))
-    report_text = None
-    if report_path and report_path.is_file():
-        report_text = report_path.read_text(encoding="utf-8")
     out.write_text(
-        render_brief(data, root, lex=lex, top_per_theme=top_per_theme,
-                     lang=lang, report_text=report_text,
-                     dossier_cap=dossier_cap),
+        render_brief(curated, root, lex=lex, top_per_theme=top_per_theme,
+                     lang=lang, dossier_cap=dossier_cap, group=group,
+                     signals=signals),
         encoding="utf-8",
     )
     return out

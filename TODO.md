@@ -5,7 +5,7 @@ agente com assinatura própria". Ordem por valor; marque ao concluir.
 
 ## 1. Fundamentos — matar a cara de teste
 
-- [ ] **`tests/` com fixtures sintéticas** — JSONL mínimo + dump SQLite mínimo
+- [x] **`tests/` com fixtures sintéticas** (37 testes unittest: extração/pairing/ações, escopo, léxico, ruído, dossiê, digest, brief, evidence) — JSONL mínimo + dump SQLite mínimo
       cobrindo: `noise.is_noise`, merge de léxico em camadas (incl. `remove`
       futuro), `mine._distinctive` (raw_support!), `_score_messages`,
       `report.render_markdown` + `brief.render_brief` nos dois idiomas,
@@ -16,7 +16,7 @@ agente com assinatura própria". Ordem por valor; marque ao concluir.
 - [ ] **Lint + type-check** — ruff (estrito) + pyright/mypy; CI obrigatório.
 - [ ] **`CHANGELOG.md`** — narrativa por release, à mão (as tags assinadas
       v0.1.0 → v0.11.0 já contam a história).
-- [ ] **Publicar no PyPI** — `pipx/uvx install` direto do registro; primeira
+- [ ] **Publicar no PyPI** (aguardando decisão de nome público) — `pipx/uvx install` direto do registro; primeira
       versão pública é marco.
 - [ ] **Demo no README** — asciinema/GIF do `chow update → chow brief --stdout`.
 
@@ -67,6 +67,8 @@ agente com assinatura própria". Ordem por valor; marque ao concluir.
       cada regra (`pacote | ~/.config | .chow.toml | --lexicon`).
 - [ ] **`remove = true` no merge de temas** — remover tema embutido via
       camada do usuário (hoje o merge é aditivo; zerar pesos é gambiarra).
+- [x] **`chow digest`** — onboarding de contexto por repo (regras adotadas,
+      decisões recentes, vizinhos do stack) — concluído no v1.0.
 - [ ] **Export** — relatórios → Markdown para o site pessoal / Obsidian.
 
 ## 6. Dívidas pequenas

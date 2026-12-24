@@ -165,7 +165,7 @@ def normalize_directory(path: str, scope: Scope) -> str | None:
         cand = parts[0]
     if cand in scope.names:
         return cand
-    return "."
+    return None  # dir de 1º nível fora do escopo (excluído/desconhecido)
 
 
 def display_name(repo: str, scope: Scope) -> str:

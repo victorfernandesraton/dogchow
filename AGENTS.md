@@ -23,11 +23,14 @@ Licença GPL-3.0-or-later (inbound=outbound; SPDX header em todos os fontes).
 
 ```
 chow/
-├── cli.py          # CLI: análise (default) + subcomandos init/mine/update/
-│                   # brief/evidence/discover/init-agents/clean/upgrade
-├── opencode.py     # extrator OpenCode (v2 + legado, dedupe por id de msg,
-│                   # sessões de subagente excluídas via parent_id)
-├── claude.py       # extrator Claude Code (JSONL, sem tool_result/sidechain)
+├── cli.py          # CLI: default = curar (interactions.json + dossier.md +
+│                   # brief.md); subcomandos dossier/digest/brief/evidence/
+│                   # signals(mine|discover|report)/init/init-agents/clean/upgrade
+├── opencode.py     # extrator OpenCode: INTERAÇÃO (user + reply + actions de
+│                   # tool parts) — v2 + legado, dedupe por id, subagente fora
+├── claude.py       # extrator Claude Code: interação com actions de tool_use
+├── interactions.py # curadoria: marca noisy (não descarta), interactions.json
+├── dossier.py      # dossiê por sessão/flat + digest de onboarding
 ├── scope.py        # contexto git (superprojeto/submódulo/repo simples),
 │                   # .gitmodules, repos.toml, normalização de caminhos
 ├── noise.py        # filtro de ruído (approvals/patterns/min_len do TOML)
@@ -43,7 +46,8 @@ chow/
 ```
 
 Saída dos artefatos: **`<root>/.chow/`** do projeto analisado
-(report.md, results.json, candidates.csv, lexicon.generated.toml, brief.md).
+(interactions.json, dossier.md, brief.md; signals: signals.json,
+signals-report.md, lexicon.generated.toml, candidates.csv).
 
 ## Comandos essenciais
 

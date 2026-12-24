@@ -43,6 +43,30 @@ WHERE (s.directory = ? OR s.directory LIKE ?)
 ORDER BY p.time_created
 """
 
+QUERY_V2_TOOLS = """
+SELECT s.id, p.time_created, p.data
+FROM session_v2 s
+JOIN session_message m ON m.session_id = s.id
+JOIN session_part p    ON p.message_id = m.id
+WHERE (s.directory = ? OR s.directory LIKE ?)
+  AND m.type = 'assistant'
+  AND p.type = 'tool'
+  AND s.parent_id IS NULL
+ORDER BY p.time_created
+"""
+
+QUERY_LEGACY_TOOLS = """
+SELECT s.id, m.time_created, p.data
+FROM session s
+JOIN message m ON m.session_id = s.id
+JOIN part p    ON p.message_id = m.id
+WHERE (s.directory = ? OR s.directory LIKE ?)
+  AND json_extract(m.data, '$.role') = 'assistant'
+  AND json_extract(p.data, '$.type') = 'tool'
+  AND s.parent_id IS NULL
+ORDER BY m.time_created
+"""
+
 QUERY_LEGACY_USER = """
 SELECT s.id, s.directory, s.title, m.id,
        m.time_created, p.data
@@ -85,6 +109,42 @@ def _user_text(data: str) -> str:
 def _truncate(text: str, limit: int = REPLY_LIMIT) -> str:
     t = " ".join(text.split())
     return t[:limit] + "…" if len(t) > limit else t
+
+
+# tools que mudam o mundo (read/grep/glob são apenas leitura — ruído de ação)
+_ACTION_TOOLS = {"edit", "write", "shell", "bash", "task", "skill"}
+
+
+def _action_from_tool(data: str, base_dir: str) -> str | None:
+    """Resume uma tool call em 'ação: alvo' (só o que muda o mundo)."""
+    base_dir = base_dir.rstrip("/") + "/"
+    try:
+        obj = json.loads(data)
+    except json.JSONDecodeError:
+        return None
+    name = str(obj.get("name", "")).lower()
+    state = obj.get("state") or {}
+    inp = state.get("input") or {}
+    path = inp.get("path") or inp.get("file_path") or ""
+    if name in ("edit", "write") and path:
+        rel = path.replace(base_dir, "") if path.startswith(base_dir) else path
+        verb = "edit" if name == "edit" else "create"
+        return f"{verb}: {rel}"
+    if name in ("shell", "bash"):
+        cmd = " ".join(str(inp.get("command", "")).split())[:80]
+        return f"bash: {cmd}" if cmd else None
+    if name in _ACTION_TOOLS:
+        return f"{name}: {_truncate(' '.join(str(inp.get('description', inp.get('prompt', ''))).split()), 60)}"
+    return None
+
+
+def _shorten_reply(text: str, limit: int = REPLY_LIMIT) -> str:
+    """Head + tail: o começo e o fim importam no julgamento."""
+    t = " ".join(text.split())
+    if len(t) <= limit:
+        return t
+    head, tail = limit * 2 // 3, limit // 3
+    return t[:head] + " … " + t[-tail:]
 
 
 def extract_opencode(
@@ -149,18 +209,35 @@ def extract_opencode(
             if t.strip():
                 asst_by_session.setdefault(sid, []).append((ts, t))
 
+        # --- ações do agente (tool parts) por sessão ---
+        tools_by_session: dict[str, list[tuple[int, str]]] = {}
+        base_dir = root.rstrip("/") + "/"
+        for sid, ts, data in conn.execute(QUERY_V2_TOOLS, (root, root + "/%")):
+            a = _action_from_tool(data, base_dir)
+            if a:
+                tools_by_session.setdefault(sid, []).append((ts, a))
+        for sid, ts, data in conn.execute(QUERY_LEGACY_TOOLS, (root, root + "/%")):
+            a = _action_from_tool(data, base_dir)
+            if a:
+                tools_by_session.setdefault(sid, []).append((ts, a))
+
         by_user_session: dict[str, list[dict]] = {}
         for rec in merged.values():
             by_user_session.setdefault(rec["session_id"], []).append(rec)
         for session_id, recs in by_user_session.items():
             recs.sort(key=lambda r: r["time_ms"])
             asst = sorted(asst_by_session.get(session_id, []))
-            ai = 0
+            tools = sorted(tools_by_session.get(session_id, []))
+            ai = ti = 0
             for k, rec in enumerate(recs):
-                # avança os textos do agente em tempo <= desta mensagem
+                # avança textos/ações do agente em tempo <= desta mensagem
                 while ai < len(asst) and asst[ai][0] <= rec["time_ms"]:
                     ai += 1
+                while ti < len(tools) and tools[ti][0] <= rec["time_ms"]:
+                    ti += 1
                 chunk: list[str] = []
+                acts: list[str] = []
+                seen_acts: set[str] = set()
                 next_ms = recs[k + 1]["time_ms"] if k + 1 < len(recs) else None
                 while ai < len(asst):
                     ts, t = asst[ai]
@@ -168,8 +245,17 @@ def extract_opencode(
                         break
                     chunk.append(t)
                     ai += 1
+                while ti < len(tools):
+                    ts, a = tools[ti]
+                    if next_ms is not None and ts >= next_ms:
+                        break
+                    if a not in seen_acts and len(acts) < 8:
+                        seen_acts.add(a)
+                        acts.append(a)
+                    ti += 1
                 if chunk:
-                    rec["reply"] = _truncate(" ".join(chunk))
+                    rec["reply"] = _shorten_reply(" ".join(chunk))
+                rec["actions"] = acts
 
         for rec in sorted(merged.values(), key=lambda r: (r["time_ms"], r["session_id"])):
             if rec["time_ms"] >= cutoff_ms:
