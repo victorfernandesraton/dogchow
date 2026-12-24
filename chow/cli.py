@@ -243,24 +243,27 @@ def _curate(
     sources = opts.sources
     only_sessions = opts.only_sessions
     raw = []
-    if only_sessions is not None and "opencode" in sources:
-        db = (
-            args.db
-            or Path(
-                os.environ.get(
-                    "OPENCODE_DB",
-                    "~/.local/share/opencode/opencode.db",
+    if only_sessions is not None:
+        # incremental: opencode entra SOMENTE pelas sessões ativas —
+        # set VAZIO = nada a extrair (não degradar para extração total)
+        if only_sessions and "opencode" in sources:
+            db = (
+                args.db
+                or Path(
+                    os.environ.get(
+                        "OPENCODE_DB",
+                        "~/.local/share/opencode/opencode.db",
+                    ),
+                ).expanduser()
+            )
+            raw.extend(
+                extract_opencode(
+                    str(scope.root),
+                    cutoff_ms,
+                    db,
+                    only_sessions=only_sessions,
                 ),
-            ).expanduser()
-        )
-        raw.extend(
-            extract_opencode(
-                str(scope.root),
-                cutoff_ms,
-                db,
-                only_sessions=only_sessions,
-            ),
-        )
+            )
         sources = [src for src in sources if src != "opencode"]
     raw.extend(_extract_messages(args, scope, cutoff_ms, sources))
     for m in raw:

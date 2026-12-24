@@ -1,5 +1,6 @@
 """Testes do extrator OpenCode (v2 + legado, pairing, ações, dedupe)."""
 
+import time
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -8,14 +9,18 @@ from chow.opencode import extract_opencode
 
 from .fixtures import make_opencode_db
 
-# t=1500: 1ª resposta do agente na fixture (fronteira do cutoff no teste)
-FIRST_REPLY_MS = 1500
+# offset da 1ª resposta do agente na fixture (fronteira do cutoff)
+FIRST_REPLY_OFFSET_MS = 1500
 
 
 class TestOpenCodeExtract(unittest.TestCase):
     def setUp(self):
         self._tmp = TemporaryDirectory()
-        self.db = make_opencode_db(Path(self._tmp.name) / "opencode.db")
+        self.base_ts = int(time.time() * 1000)
+        self.db = make_opencode_db(
+            Path(self._tmp.name) / "opencode.db",
+            base_ts=self.base_ts,
+        )
         self.root = "/tmp/proj"
         self.recs = list(
             extract_opencode(self.root, cutoff_ms=0, db_path=self.db),
@@ -66,11 +71,16 @@ class TestOpenCodeExtract(unittest.TestCase):
         recs = list(
             extract_opencode(
                 self.root,
-                cutoff_ms=FIRST_REPLY_MS,
+                cutoff_ms=self.base_ts + FIRST_REPLY_OFFSET_MS,
                 db_path=self.db,
             ),
         )
-        self.assertTrue(all(r["time_ms"] >= FIRST_REPLY_MS for r in recs))
+        self.assertTrue(
+            all(
+                r["time_ms"] >= self.base_ts + FIRST_REPLY_OFFSET_MS
+                for r in recs
+            ),
+        )
         self.assertEqual(len(recs), 1)
 
 

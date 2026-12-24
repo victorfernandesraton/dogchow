@@ -129,6 +129,18 @@ class TestIncrementalDegenerate(IncrementalTestCase):
         # água no relógio: nenhuma sessão ativa desde a última colheita
         write_state(self.root, state["last_harvest_ms"] + 10_000_000)
 
+        # armadilha: interação NOVA com timestamp ANTIGO no DB — a extração
+        # total (cutoff=0) a pegaria; incremental com 0 sessões ativas, não
+        conn = sqlite3.connect(self.db)
+        conn.execute(
+            "INSERT INTO session_message (id, session_id, type, seq,"
+            " time_created, time_updated, data)"
+            " VALUES ('m_trap', 'ses_A', 'user', 50, 1500, 1500, ?)",
+            (json.dumps({"text": "armadilha da extração total"}),),
+        )
+        conn.commit()
+        conn.close()
+
         self.run_chow()
         after = self.counts()["total"]
         self.assertEqual(after, 2)  # corpus intacto — SEM regressão pra 12k
@@ -142,13 +154,19 @@ class TestMergeGrown(IncrementalTestCase):
         conn.execute(
             "INSERT INTO session_message (id, session_id, type, seq,"
             " time_created, time_updated, data)"
-            " VALUES ('m_a1b', 'ses_A', 'assistant', 30, 1600, 1600, '{}')",
+            " VALUES ('m_a1b', 'ses_A', 'assistant', 30,"
+            " ?, ?, '{}')",
+            (int((time.time() + 6) * 1000), int((time.time() + 6) * 1000)),
         )
         conn.execute(
             "INSERT INTO session_part (message_id, session_id, ordinal, type,"
             " call_id, time_created, time_updated, data)"
-            " VALUES ('m_a1b', 'ses_A', 1, 'text', NULL, 1600, 1600, ?)",
-            (json.dumps({"type": "text", "text": "Completando a resposta."}),),
+            " VALUES ('m_a1b', 'ses_A', 1, 'text', NULL, ?, ?, ?)",
+            (
+                int((time.time() + 6) * 1000),
+                int((time.time() + 6) * 1000),
+                json.dumps({"type": "text", "text": "Completando a resposta."}),
+            ),
         )
         conn.commit()
         conn.close()
@@ -159,9 +177,8 @@ class TestMergeGrown(IncrementalTestCase):
                 encoding="utf-8",
             ),
         )
-        grown = [
-            m for m in corpus["interactions"] if "nada de mock" in m["text"]
-        ]
+        # o growth cai na janela de pairing da ÚLTIMA interação
+        grown = [m for m in corpus["interactions"] if m["text"] == "ok"]
         self.assertTrue(grown)
         self.assertIn("Completando a resposta.", grown[0]["reply"])
 
