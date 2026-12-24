@@ -72,6 +72,7 @@ chow digest popbff --since 14d        # context onboarding for a new session
 chow evidence --repo popapi           # filterable evidence table (csv/tsv)
 chow --full --since 90d               # ignore the watermark, re-extract all
 chow clean                            # remove .chow/ artifacts
+chow --verbose                        # log: startup time + per-op timings
 ```
 
 ### Document the tool in the project (`chow init-agents`)
@@ -118,7 +119,8 @@ versioned.
 
 Env vars: `OPENCODE_DB` (OpenCode SQLite path), `CLAUDE_PROJECTS` (Claude Code
 projects dir), `XDG_CONFIG_HOME` (user lexicon location),
-`CHOW_WORKERS` (scoring pool workers; `1` disables the pool).
+`CHOW_WORKERS` (scoring pool workers; `1` disables the pool),
+`CHOW_VERBOSE=1` (verbose log to stderr).
 
 Scoring pool: automatic (`min(4, cpu_count)`) on large corpora; override with
 `--workers N` or `CHOW_WORKERS=N`; `--workers 1` = inline scoring.

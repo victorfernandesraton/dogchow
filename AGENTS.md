@@ -130,7 +130,10 @@ uv tool install --reinstall --force ~/git/personal/dogchow   # propagar p/ globa
 7. **Python puro e legível** — sem ORM/abstrações antecipadas; funções
    compartilhadas (`_extract_messages`, `_score_messages`, `_render_and_write`)
    são o ponto de extensão.
-8. **Estatísticas são parte do report, heurística nunca é julgamento** — o
+8. **Log via `logging`** — debug/timing com `chow/log.py` (`--verbose` ou
+   env `CHOW_VERBOSE=1`); nada de `print` de debug no código. A saída do
+   usuário fica no `print` (stdout), o log vai para **stderr**.
+9. **Estatísticas são parte do report, heurística nunca é julgamento** — o
    report.md embute, automaticamente no primeiro comando, o ranking de dores
    recorrentes por tema (léxico de classificação = dado no TOML), sempre
    rotulado como pistas de leitura, nunca conclusões. Nada exige segundo

@@ -45,6 +45,7 @@ from .lexicon import (
     init_lexicon,
     load_lexicon,
 )
+from .log import setup_logging, timing
 from .opencode import _active_session_ids, _Scope, extract_opencode
 from .scope import (
     describe_context,
@@ -136,6 +137,14 @@ def _add_analysis_args(p: argparse.ArgumentParser) -> None:
         help=_(
             "workers do pool de scoring "
             "(default: $CHOW_WORKERS ou automático; 1 = sem pool)",
+        ),
+    )
+    p.add_argument(
+        "--verbose",
+        action="store_true",
+        help=_(
+            "verbose log to stderr: startup time and per-operation timings "
+            "(also CHOW_VERBOSE=1)",
         ),
     )
     p.add_argument(
@@ -284,8 +293,11 @@ def _curate(
 
 
 def run_curate(args) -> int:
-    set_lang(args.lang)
+    env_verbose = os.environ.get("CHOW_VERBOSE", "") in ("1", "true", "yes")
+    setup_logging(args.verbose or env_verbose)
+    timing("startup")
     cutoff_ms, since_desc, _exclude, sources, scope, lex = _prepare(args)
+    timing("prepared (scope + lexicon loaded)")
     print(_("Context: {}").format(describe_context(scope)))
 
     out_dir = args.root / ".chow"
@@ -333,9 +345,11 @@ def run_curate(args) -> int:
     )
     options = ReportOptions(lang=args.lang, title=window)
     options.lex_paths = discover_lexicon_paths(
-        args.root, getattr(args, "lexicon", None),
+        args.root,
+        getattr(args, "lexicon", None),
     )
     write_report(curated_list, args.root, report_path, lex=lex, options=options)
+    timing("report rendered")
     write_state(args.root, int(datetime.now().astimezone().timestamp() * 1000))
 
     noisy = len(interactions) - len(curated_list)

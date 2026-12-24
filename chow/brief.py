@@ -82,7 +82,7 @@ class ReportOptions:
     dossier_cap: int = 40
     top_per_theme: int = 6
     lex_paths: list[Path] | None = None  # para o pool de scoring
-    workers: int | None = None           # None = auto
+    workers: int | None = None  # None = auto
 
 
 POOL_THRESHOLD = 800  # abaixo disso, scoring inline é mais rápido
@@ -99,8 +99,11 @@ def resolve_workers(flag: int | None = None) -> int:
     env = os.environ.get("CHOW_WORKERS")
     if env and env.isdigit():
         return max(1, int(env))
-    return DEFAULT_MAX_WORKERS if (os.cpu_count() or 2) > DEFAULT_MAX_WORKERS \
+    return (
+        DEFAULT_MAX_WORKERS
+        if (os.cpu_count() or 2) > DEFAULT_MAX_WORKERS
         else (os.cpu_count() or 2)
+    )
 
 
 def _score_one(m: dict, lex) -> dict:
@@ -241,7 +244,9 @@ def render_report(
     code = set_lang(opts.lang)
 
     scored = _score_interactions(
-        curated, lex, lex_paths=opts.lex_paths,
+        curated,
+        lex,
+        lex_paths=opts.lex_paths,
     )
     candidates = [
         m for m in scored if m["complaint_score"] >= MIN_CANDIDATE_SCORE
