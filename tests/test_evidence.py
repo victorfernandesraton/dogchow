@@ -7,6 +7,9 @@ from chow.lexicon import default_lexicon_path, load_lexicon
 
 LEX = load_lexicon([default_lexicon_path()])
 
+# mesmo limiar default da CLI (evidence --min-score)
+MIN_SCORE = 2.0
+
 MSGS: list[dict] = [
     {
         "id": "a1",
@@ -33,7 +36,7 @@ class TestEvidence(unittest.TestCase):
             scored.append(m2)
         self.assertGreater(scored[0]["complaint_score"], 0)
         self.assertEqual(scored[1]["complaint_score"], 0)
-        kept = [m for m in scored if m["complaint_score"] >= 2.0]
+        kept = [m for m in scored if m["complaint_score"] >= MIN_SCORE]
         self.assertEqual([m["id"] for m in kept], ["a1"])
         rows = render(kept, fmt="tsv")
         self.assertIn("a1", rows)

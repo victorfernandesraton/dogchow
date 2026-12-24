@@ -8,6 +8,9 @@ from chow.opencode import extract_opencode
 
 from .fixtures import make_opencode_db
 
+# t=1500: 1ª resposta do agente na fixture (fronteira do cutoff no teste)
+FIRST_REPLY_MS = 1500
+
 
 class TestOpenCodeExtract(unittest.TestCase):
     def setUp(self):
@@ -55,8 +58,8 @@ class TestOpenCodeExtract(unittest.TestCase):
         self.assertFalse("nada de mock, teste levantando o app nada de mock" in u1[0]["text"])
 
     def test_cutoff_filtra_por_tempo(self):
-        recs = list(extract_opencode(self.root, cutoff_ms=1500, db_path=self.db))
-        self.assertTrue(all(r["time_ms"] >= 1500 for r in recs))
+        recs = list(extract_opencode(self.root, cutoff_ms=FIRST_REPLY_MS, db_path=self.db))
+        self.assertTrue(all(r["time_ms"] >= FIRST_REPLY_MS for r in recs))
         self.assertEqual(len(recs), 1)
 
 
