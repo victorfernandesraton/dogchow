@@ -15,6 +15,8 @@ from typing import Iterator
 
 DEFAULT_PROJECTS = Path.home() / ".claude" / "projects"
 
+REPLY_LIMIT = 600
+
 _SKIP_PREFIXES = (
     "<command-name>",
     "<command-message>",
@@ -25,6 +27,11 @@ _SKIP_PREFIXES = (
     "[Request interrupted",
     "Caveat:",
 )
+
+
+def _truncate(text: str, limit: int = REPLY_LIMIT) -> str:
+    t = " ".join(text.split())
+    return t[:limit] + "…" if len(t) > limit else t
 
 
 def _content_text(content: object) -> str:

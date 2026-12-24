@@ -633,3 +633,63 @@ msgstr "alvo de escrita (default: <root>/.chow/lexicon.generated.toml; use .chow
 
 msgid "{n} themes proposed covering {m} of {total} pool messages ({pct}%)."
 msgstr "{n} temas propostos cobrindo {m} de {total} mensagens do pool ({pct}%)."
+
+msgid "## Interaction dossier (user + agent reply)"
+msgstr "## Dossiê de interações (usuário + resposta do agente)"
+
+msgid "## Judgment taxonomy: what each category means"
+msgstr "## Taxonomia de julgamento: o que cada categoria significa"
+
+msgid "## Signals — heuristic-derived suggestions (hints, not judgment)"
+msgstr "## Sinais — sugestões derivadas de heurística (pistas, não julgamento)"
+
+msgid "*Derived by chow's optional signal layer; treat as leads to check against the dossier, not as conclusions.*"
+msgstr "*Derivadas pela camada opcional de sinais do chow; trate como pistas a conferir no dossiê, não como conclusões.*"
+
+msgid "*Litmus test: affects how the AI acts on THIS repo → doc or agentic; affects the tooling across repos → harness; changes the software being built → code.*"
+msgstr "*Teste prático: afeta como a IA age NESTE repo → doc ou agentic; afeta a ferramenta em todos os repos → harness; muda o software que está sendo construído → code.*"
+
+msgid "- **agentic** — agent behavior and instructions: agent prompts, subagent definitions, behavioral rules inside skills, agent permissions policy. Lives in the harness config / `.agents/`, affects how the AI acts on this repo."
+msgstr "- **agentic** — comportamento e instruções dos agentes: prompts de agentes, definições de subagentes, regras de comportamento dentro de skills, política de permissões de agentes. Vive na config do harness / `.agents/`, afeta como a IA age neste repo."
+
+msgid "- **code** — changes to the project's own source: features, refactors, migrations. Follows the repo's process (own branch + PR, deploy order for cross-service contracts)."
+msgstr "- **code** — mudanças no próprio código-fonte do projeto: features, refactors, migrações. Segue o processo do repo (branch própria + PR, ordem de deploy para contratos entre serviços)."
+
+msgid "- **doc** — written rules and conventions for humans and agents: AGENTS.md/CLAUDE.md, `docs/agents/*.md`, instructional skills (.md). Lives in the analyzed repo; doc-only → direct commit to the base branch."
+msgstr "- **doc** — regras e convenções escritas para humanos e agentes: AGENTS.md/CLAUDE.md, `docs/agents/*.md`, skills instrucionais (.md). Vive no repo analisado; só doc → commit direto na branch base."
+
+msgid "- **harness** — the AI tooling itself: OpenCode/Claude Code config, plugins, MCP servers, models, keybinds, global permissions. Lives in `~/.config/opencode` / `opencode.jsonc`; affects every repo, so propose it as config, not repo rule."
+msgstr "- **harness** — a própria ferramenta de IA: config do OpenCode/Claude Code, plugins, servidores MCP, modelos, keybinds, permissions globais. Vive em `~/.config/opencode` / `opencode.jsonc`; afeta todos os repos, então proponha como config, não como regra de repo."
+
+msgid "- **nothing** — one-off incident or task-specific instruction: note it in the plan, do not propose."
+msgstr "- **nothing** — incidente único ou instrução específica de tarefa: anote no plano, não proponha."
+
+msgid "1. **Read the interactions** in the dossier below — always the pair (what the user said + what the agent did), never the user's line alone."
+msgstr "1. **Leia as interações** do dossiê abaixo — sempre o par (o que o usuário disse + o que o agente fez), nunca a fala do usuário sozinha."
+
+msgid "2. **Judge organically**: for each finding, decide its category using the taxonomy below (doc / agentic / harness / code / nothing), citing the interaction id."
+msgstr "2. **Julgue organicamente**: para cada achado, decida a categoria pela taxonomia abaixo (doc / agentic / harness / code / nothing), citando o id da interação."
+
+msgid "3. **First, clarify your plan**: for each finding you intend to apply, state the target file and the exact wording you will add or change. **Do not edit anything yet.**"
+msgstr "3. **Primeiro, esclareça seu plano**: para cada achado que pretende aplicar, indique o arquivo-alvo e a redação exata que vai acrescentar ou alterar. **Não edite nada ainda.**"
+
+msgid "4. **Wait for the user's explicit approval** before making any change; adjust the plan as they respond."
+msgstr "4. **Aguarde a aprovação explícita do usuário** antes de qualquer mudança; ajuste o plano conforme a resposta."
+
+msgid "5. **Do not soften, generalize or invent**: every finding is backed by real quotes (ids, dates and repos embedded). If a finding conflicts with a documented decision, flag the conflict instead of silently dropping it."
+msgstr "5. **Não suavize, generalize ou invente**: todo achado se apoia em citações reais (ids, datas e repos embutidos). Se um achado conflita com uma decisão documentada, sinalize o conflito em vez de descartá-lo em silêncio."
+
+msgid "No interactions embedded (raise --dossier or run a fresh analysis)."
+msgstr "Nenhuma interação embutida (aumente --dossier ou rode uma análise nova)."
+
+msgid "This tool does not classify anything for you: chow curates the material and the judgment is organic — yours, reading the real interactions. Below: **{n} candidates** distilled into signal directives (heuristic hints) and the **interaction dossier** (user + agent reply pairs) for your own reading."
+msgstr "Esta ferramenta não classifica nada por você: o chow curadoria o material e o julgamento é orgânico — seu, lendo as interações reais. Abaixo: **{n} candidatas** destiladas em diretrizes de sinal (pistas heurísticas) e o **dossiê de interações** (pares usuário + resposta do agente) para a sua própria leitura."
+
+msgid "agent"
+msgstr "agente"
+
+msgid "no embedded reply"
+msgstr "sem resposta embutida"
+
+msgid "user"
+msgstr "usuário"

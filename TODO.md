@@ -45,15 +45,14 @@ agente com assinatura própria". Ordem por valor; marque ao concluir.
 - [ ] **`chow trend`** — sparkline ANSI de reclamações/semana por tema; sua
       curva, seu dado.
 
-## 4. Fechar o loop — medir violação, não só reclamação  ★ o upgrade que vale 9/10
+## 4. Camada de sinais (opcional) — medir violação, não só reclamação  ★
 
-- [ ] **Detector de violação** — cada diretriz adotada vira um padrão
-      verificável no *comportamento do agente*: regra "nada de mock, levanta o
+- [ ] **Detector de violação** (modo signals) — cada regra adotada vira um
+      padrão verificável no *comportamento do agente*: "nada de mock, levanta o
       app" → chow varre as sessões e detecta o agente usando mock → violação,
-      com id de evidência. Máquina de evidências aplicada do outro lado da mesa.
-- [ ] **Métrica `violations/mês` por regra** — ao lado de reclamações/mês;
-      a tendência mensal passa a responder "depois de codificar a regra, o
-      agente parou?".
+      com id de evidência. Nunca filtra o caminho default (invariante 8).
+- [ ] **Métrica `violations/mês` por regra** (modo signals) — ao lado de
+      reclamações/mês; responde "depois de codificar a regra, o agente parou?".
 - [ ] **Pass LLM sobre `results.json`** — destilação por intenção + dedupe
       semântico dos candidatos (o campo JSON existe para isso desde v0.5.0 e
       nada o usa); classificação fina onde o determinístico tem teto.

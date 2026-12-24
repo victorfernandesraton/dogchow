@@ -7,13 +7,15 @@ projeto, o mapa do código e as armadilhas conhecidas.
 
 ## O que é
 
-`chow` (distribuição PyPI: `dogchow`) — dogfooding para agentes de IA: minera as
-sessões do próprio usuário em **OpenCode** (SQLite em
-`~/.local/share/opencode/opencode.db`, esquemas `session_v2`/`session_message`
-+ fallback legado `session`/`message`/`part`) e **Claude Code**
-(`~/.claude/projects/*/*.jsonl`), destila as reclamações e pedidos de mudança
-em **diretrizes** e entrega ao harness um **brief autocontido** para evoluir
-skills, AGENTS.md, docs e config do harness.
+`chow` (distribuição PyPI: `dogchow`) — dogfooding para agentes de IA: extrai as
+**interações reais do usuário** (mensagem + resposta do agente, o par) das
+sessões em **OpenCode** (SQLite em `~/.local/share/opencode/opencode.db`,
+esquemas `session_v2`/`session_message` + fallback legado
+`session`/`message`/`part`) e **Claude Code** (`~/.claude/projects/*/*.jsonl`),
+e entrega ao harness um **dossiê autocontido** para **julgamento orgânico**: o
+que deve virar regra (doc), instrução de agente (agentic), configuração
+(harness) ou código. A tese do projeto: o material já existe; chow curadoria,
+o julgamento é de leitura — **sem eurística obrigatória**.
 
 Licença GPL-3.0-or-later (inbound=outbound; SPDX header em todos os fontes).
 
@@ -74,6 +76,11 @@ uv tool install --reinstall --force ~/git/personal/dogchow   # propagar p/ globa
 7. **Python puro e legível** — sem ORM/abstrações antecipadas; funções
    compartilhadas (`_extract_messages`, `_score_messages`, `_render_and_write`)
    são o ponto de extensão.
+8. **Julgamento é orgânico; heurística é opcional** — a camada de sinais
+   (temas, complaint_score, lift, discover) nunca filtra nem decide o caminho
+   default; no brief ela entra rotulada como "Signals" (pistas, não conclusões).
+   Prefira análise orgânica (dossiê + taxonomia doc/agentic/harness/code) a nova
+   eurística quando houver dúvida de desenho.
 
 ## Versionamento e release
 

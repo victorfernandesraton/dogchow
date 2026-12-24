@@ -206,6 +206,7 @@ def write_json(path: Path, msgs: list[dict], candidates: list[dict]) -> None:
             "session_id": m["session_id"],
             "session_title": m["session_title"],
             "text": m["text"],
+            "reply": m.get("reply", ""),
             "top_theme": m["top_theme"],
             "theme_scores": m["theme_scores"],
             "complaint_score": m["complaint_score"],

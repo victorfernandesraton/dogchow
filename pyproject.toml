@@ -1,7 +1,7 @@
 [project]
 name = "dogchow"
-version = "0.11.0"
-description = "Dogfooding for AI agents: mines OpenCode/Claude Code sessions for user complaints and change requests, ranks them by theme, and hands the harness a self-contained improvement brief."
+version = "0.12.0"
+description = "Dogfooding for AI agents: curates your real agentic interactions (user + agent replies) from OpenCode/Claude Code sessions into a self-contained dossier — no heuristics, the judgment of what becomes rule, agent instruction or harness config is organic."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []

@@ -328,6 +328,8 @@ def run_brief(argv: list[str]) -> int:
                    help=_("output (default: <root>/.chow/brief.md; '-' prints to stdout)"))
     p.add_argument("--top", type=int, default=6,
                    help=_("examples per theme in the brief (default: 6)"))
+    p.add_argument("--dossier", type=int, default=25,
+                   help=_("max interactions embedded in the dossier (default: 25)"))
     p.add_argument("--theme", type=str, default=None,
                    help=_("scope: only candidates of these themes (comma-separated)"))
     p.add_argument("--repo", type=str, default=None,
@@ -365,7 +367,8 @@ def run_brief(argv: list[str]) -> int:
                             lang=args.lang, scope_desc=", ".join(scope_desc))
     else:
         text = render_brief(data, root, lex=lex, top_per_theme=args.top,
-                            lang=args.lang, report_text=report_text)
+                            lang=args.lang, report_text=report_text,
+                            dossier_cap=args.dossier)
     if args.stdout or args.out == Path("-"):
         sys.stdout.write(text)
         return 0
