@@ -19,8 +19,8 @@ CREATE TABLE session_v2 (
 );
 CREATE TABLE session_message (
   id TEXT PRIMARY KEY, session_id TEXT NOT NULL, type TEXT NOT NULL,
-  seq INTEGER NOT NULL, time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL,
-  data TEXT NOT NULL
+  seq INTEGER NOT NULL, time_created INTEGER NOT NULL,
+  time_updated INTEGER NOT NULL, data TEXT NOT NULL
 );
 CREATE TABLE session_part (
   message_id TEXT NOT NULL, session_id TEXT NOT NULL, ordinal INTEGER NOT NULL,
@@ -40,20 +40,23 @@ CREATE TABLE message (
 );
 CREATE TABLE part (
   id TEXT PRIMARY KEY, message_id TEXT NOT NULL, session_id TEXT NOT NULL,
-  time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL, data TEXT NOT NULL
+  time_created INTEGER NOT NULL, time_updated INTEGER NOT NULL,
+  data TEXT NOT NULL
 );
 """
 
 
 def make_opencode_db(path: Path, directory: str = "/tmp/proj") -> Path:
-    """SQLite sintético: uma sessão principal com 2 interações (reply + actions),
-    uma sessão de subagente (a excluir) e uma duplicata legada (a deduplicar)."""
+    """SQLite sintético: uma sessão principal com 2 interações
+    (reply + actions), uma sessão de subagente (a excluir) e uma duplicata
+    legada (a deduplicar)."""
     conn = sqlite3.connect(path)
     conn.executescript(SCHEMA)
 
     # sessão principal
     conn.execute(
-        "INSERT INTO session_v2 (id, project_id, parent_id, slug, directory, title,"
+        "INSERT INTO session_v2 (id, project_id, parent_id, slug, "
+        "directory, title,"
         " time_created, time_updated) VALUES ('ses_A', 'p', NULL, 'sess-a',"
         " ?, 'Ajustar testes do app', 900, 900)",
         (directory,),
@@ -66,7 +69,10 @@ def make_opencode_db(path: Path, directory: str = "/tmp/proj") -> Path:
             "user",
             1,
             1000,
-            {"text": "nao cara vamos la de novo, nada de mock, teste levantando o app"},
+            {
+                "text": "nao cara vamos la de novo, nada de mock, "
+                "teste levantando o app",
+            },
         ),
         # assistant 1: reply + tools + texto em parts do MESMO message_id
         ("m_a1", "ses_A", "assistant", 2, 1500, {}),
@@ -77,8 +83,8 @@ def make_opencode_db(path: Path, directory: str = "/tmp/proj") -> Path:
     ]
     for mid, sid, typ, seq, ts, data in msgs:
         conn.execute(
-            "INSERT INTO session_message (id, session_id, type, seq, time_created,"
-            " time_updated, data) VALUES (?,?,?,?,?,?,?)",
+            "INSERT INTO session_message (id, session_id, type, seq, "
+            "time_created, time_updated, data) VALUES (?,?,?,?,?,?,?)",
             (mid, sid, typ, seq, ts, ts, json.dumps(data)),
         )
 
@@ -126,8 +132,20 @@ def make_opencode_db(path: Path, directory: str = "/tmp/proj") -> Path:
                 },
             },
         ),
-        ("m_a1", 4, "text", 1700, {"type": "text", "text": "Pronto, teste reescrito."}),
-        ("m_a2", 1, "text", 2500, {"type": "text", "text": "Rodando os testes agora."}),
+        (
+            "m_a1",
+            4,
+            "text",
+            1700,
+            {"type": "text", "text": "Pronto, teste reescrito."},
+        ),
+        (
+            "m_a2",
+            1,
+            "text",
+            2500,
+            {"type": "text", "text": "Rodando os testes agora."},
+        ),
         (
             "m_a2",
             2,
@@ -146,29 +164,32 @@ def make_opencode_db(path: Path, directory: str = "/tmp/proj") -> Path:
     for mid, ordi, typ, ts, data in parts:
         conn.execute(
             "INSERT INTO session_part (message_id, session_id, ordinal, type,"
-            " call_id, time_created, time_updated, data) VALUES (?,?,?,?,NULL,?,?,?)",
+            " call_id, time_created, time_updated, data) "
+            "VALUES (?,?,?,?,NULL,?,?,?)",
             (mid, "ses_A", ordi, typ, ts, ts, json.dumps(data)),
         )
 
     # sessão de subagente (parent_id) — deve ser excluída
     conn.execute(
-        "INSERT INTO session_v2 (id, project_id, parent_id, slug, directory, title,"
-        " time_created, time_updated) VALUES ('ses_SUB', 'p', 'ses_A', 'sess-sub',"
-        " ?, 'sub', 950, 950)",
+        "INSERT INTO session_v2 (id, project_id, parent_id, slug, "
+        "directory, title, time_created, time_updated) "
+        "VALUES ('ses_SUB', 'p', 'ses_A', 'sess-sub', ?, 'sub', 950, 950)",
         (directory,),
     )
     conn.execute(
         "INSERT INTO session_message (id, session_id, type, seq, time_created,"
-        " time_updated, data) VALUES ('m_sub_u', 'ses_SUB', 'user', 1, 1100, 1100,"
+        " time_updated, data) VALUES ('m_sub_u', 'ses_SUB', 'user', 1, "
+        "1100, 1100,"
         " ?)",
         (json.dumps({"text": "prompt de subagente"}),),
     )
 
     # legado: duplicata da m_u1 (mesmo id → dedupe) com o mesmo texto
     conn.execute(
-        "INSERT INTO session (id, project_id, parent_id, slug, directory, title,"
-        " time_created, time_updated) VALUES ('ses_A', 'p', NULL, 'sess-a',"
-        " ?, 'Ajustar testes do app', 900, 900)",
+        "INSERT INTO session (id, project_id, parent_id, slug, "
+        "directory, title, time_created, time_updated) "
+        "VALUES ('ses_A', 'p', NULL, 'sess-a', ?, 'Ajustar testes do app', "
+        "900, 900)",
         (directory,),
     )
     conn.execute(
@@ -177,13 +198,14 @@ def make_opencode_db(path: Path, directory: str = "/tmp/proj") -> Path:
         (json.dumps({"role": "user"}),),
     )
     conn.execute(
-        "INSERT INTO part (id, message_id, session_id, time_created, time_updated,"
-        " data) VALUES ('p_u1', 'm_u1', 'ses_A', 1000, 1000, ?)",
+        "INSERT INTO part (id, message_id, session_id, time_created, "
+        "time_updated, data) VALUES ('p_u1', 'm_u1', 'ses_A', 1000, 1000, ?)",
         (
             json.dumps(
                 {
                     "type": "text",
-                    "text": "nao cara vamos la de novo, nada de mock, teste levantando o app",
+                    "text": "nao cara vamos la de novo, nada de mock, "
+                    "teste levantando o app",
                 },
             ),
         ),
@@ -252,5 +274,8 @@ def make_claude_jsonl(path: Path) -> Path:
         },
     ]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(json.dumps(entry) for entry in lines), encoding="utf-8")
+    path.write_text(
+        "\n".join(json.dumps(entry) for entry in lines),
+        encoding="utf-8",
+    )
     return path

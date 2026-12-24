@@ -5,7 +5,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from chow.dossier import render_digest, render_dossier, render_groups
-from chow.interactions import curated, load_interactions, mark_noise, write_interactions
+from chow.interactions import (
+    curated,
+    load_interactions,
+    mark_noise,
+    write_interactions,
+)
 from chow.lexicon import default_lexicon_path, load_lexicon
 from chow.scope import resolve_scope
 

@@ -711,3 +711,57 @@ msgstr "Artefatos de sinais: `signals.json`, `signals-report.md`, `candidates.cs
 
 msgid "## Signals — optional heuristic hints (not judgment)"
 msgstr "## Signals — pistas heurísticas opcionais (não julgamento)"
+
+msgid "## chow — agent-session feedback (dogfooding) for {root}"
+msgstr "## chow — feedback das sessões de agente (dogfooding) para {root}"
+
+msgid "`chow` curates this project's agent sessions (OpenCode/Claude Code): your messages paired with the agent's replies, ranked by recurring pain points, into one judgment report."
+msgstr "O `chow` curadoria as sessões de agente deste projeto (OpenCode/Claude Code): suas mensagens em par com as respostas do agente, ranqueadas por dores recorrentes, num único relatório de julgamento."
+
+msgid "- Artifacts in `.chow/`: `report.md` (the single judgment document) and `interactions.json` (every interaction, including the marked-noisy ones)."
+msgstr "- Artefatos em `.chow/`: `report.md` (o documento único de julgamento) e `interactions.json` (todas as interações, inclusive as marcadas como ruído)."
+
+msgid "- `chow` — curate: refresh the report from the session history."
+msgstr "- `chow` — curadoria: atualiza o relatório a partir do histórico de sessões."
+
+msgid "- `chow report --stdout` — print the report (--group session|score)."
+msgstr "- `chow report --stdout` — imprime o relatório (--group session|score)."
+
+msgid "- `chow digest [repo] [--since N]` — context onboarding for a new session in a repo."
+msgstr "- `chow digest [repo] [--since N]` — onboarding de contexto para sessão nova num repo."
+
+msgid "- `chow evidence [--format csv|tsv] [--min-score N]` — filterable evidence table (cite evidence by `id`)."
+msgstr "- `chow evidence [--format csv|tsv] [--min-score N]` — tabela de evidências filtrável (cite evidências pelo `id`)."
+
+msgid "Before changing skills/AGENTS.md/docs, run `chow` and follow the report: it embeds the recurring pain points (statistics) and the interaction dossier. The report defines the judgment taxonomy (doc / agentic / harness / code / nothing) and the approval flow."
+msgstr "Antes de mudar skills/AGENTS.md/docs, rode `chow` e siga o relatório: ele embute as dores recorrentes (estatísticas) e o dossiê de interações. O relatório define a taxonomia de julgamento (doc / agentic / harness / code / nothing) e o fluxo de aprovação."
+
+msgid "# chow report — from real interactions to rules, configs and harness"
+msgstr "# relatório chow — das interações reais para regras, configs e harness"
+
+msgid "## How to use this report"
+msgstr "## Como usar este relatório"
+
+msgid "## Recurring pain points (statistics)"
+msgstr "## Dores recorrentes (estatísticas)"
+
+msgid "## Interactions (curated, grouped by session)"
+msgstr "## Interações (curadas, agrupadas por sessão)"
+
+msgid "_Window: {title}_"
+msgstr "_Janela: {title}_"
+
+msgid "Scope: {scope}."
+msgstr "Escopo: {scope}."
+
+msgid "> **How to use:** point your agent at this file (“Read `.chow/report.md` and do the task”) or paste it directly into the prompt. Everything the agent needs is embedded below."
+msgstr "> **Como usar:** aponte o agente para este arquivo (“Leia `.chow/report.md` e execute a tarefa”) ou cole-o direto no prompt. Tudo que o agente precisa está embutido abaixo."
+
+msgid "*Computed automatically from the interactions below — heuristic hints to prioritize your reading, not conclusions.*"
+msgstr "*Computadas automaticamente das interações abaixo — pistas heurísticas para priorizar sua leitura, não conclusões.*"
+
+msgid "  {count}x · repos: {repos} · evidence: {evidence}"
+msgstr "  {count}x · repos: {repos} · evidência: {evidence}"
+
+msgid "When done, report the files changed and the findings applied (cite them by id)."
+msgstr "Ao terminar, informe os arquivos alterados e os achados aplicados (cite-os por id)."

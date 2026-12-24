@@ -116,7 +116,13 @@ def _truncate(text: str, limit: int = REPLY_LIMIT) -> str:
 _ACTION_TOOLS = {"edit", "write", "shell", "bash", "task", "skill"}
 
 
-def _interaction(sid: str, directory: str, title: str, mts: int, text: str) -> dict:
+def _interaction(
+    sid: str,
+    directory: str,
+    title: str,
+    mts: int,
+    text: str,
+) -> dict:
     return {
         "source": "opencode",
         "session_id": sid,
@@ -148,7 +154,12 @@ def _action_from_tool(data: str, base_dir: str) -> str | None:
         cmd = " ".join(str(inp.get("command", "")).split())[:80]
         return f"bash: {cmd}" if cmd else None
     if name in _ACTION_TOOLS:
-        desc = _truncate(" ".join(str(inp.get("description", inp.get("prompt", ""))).split()), 60)
+        desc = _truncate(
+            " ".join(
+                str(inp.get("description", inp.get("prompt", ""))).split(),
+            ),
+            60,
+        )
         return f"{name}: {desc}"
     return None
 
@@ -164,14 +175,21 @@ def _shorten_reply(text: str, limit: int = REPLY_LIMIT) -> str:
 
 def _load_users_v2(conn: sqlite3.Connection, root: str) -> dict[str, dict]:
     merged: dict[str, dict] = {}
-    for sid, directory, title, mid, mts, data in conn.execute(QUERY_V2_USER, (root, root + "/%")):
+    for sid, directory, title, mid, mts, data in conn.execute(
+        QUERY_V2_USER,
+        (root, root + "/%"),
+    ):
         text = _user_text(data)
         if text.strip() and mid not in merged:
             merged[mid] = _interaction(sid, directory, title, mts, text)
     return merged
 
 
-def _load_users_legacy(conn: sqlite3.Connection, root: str, merged: dict[str, dict]) -> None:
+def _load_users_legacy(
+    conn: sqlite3.Connection,
+    root: str,
+    merged: dict[str, dict],
+) -> None:
     for sid, directory, title, mid, mts, data in conn.execute(
         QUERY_LEGACY_USER,
         (root, root + "/%"),
@@ -182,20 +200,30 @@ def _load_users_legacy(conn: sqlite3.Connection, root: str, merged: dict[str, di
         merged[mid] = _interaction(sid, directory, title, mts, text)
 
 
-def _load_assistant_texts(conn: sqlite3.Connection, root: str) -> dict[str, list]:
+def _load_assistant_texts(
+    conn: sqlite3.Connection,
+    root: str,
+) -> dict[str, list]:
     asst: dict[str, list] = {}
     for sid, ts, data in conn.execute(QUERY_V2_ASSISTANT, (root, root + "/%")):
         t = _user_text(data)  # mesmo formato {"type":"text","text":...}
         if t.strip():
             asst.setdefault(sid, []).append((ts, t))
-    for sid, ts, data in conn.execute(QUERY_LEGACY_ASSISTANT, (root, root + "/%")):
+    for sid, ts, data in conn.execute(
+        QUERY_LEGACY_ASSISTANT,
+        (root, root + "/%"),
+    ):
         t = _user_text(data)
         if t.strip():
             asst.setdefault(sid, []).append((ts, t))
     return asst
 
 
-def _load_actions(conn: sqlite3.Connection, root: str, base_dir: str) -> dict[str, list]:
+def _load_actions(
+    conn: sqlite3.Connection,
+    root: str,
+    base_dir: str,
+) -> dict[str, list]:
     tools: dict[str, list] = {}
     for sid, ts, data in conn.execute(QUERY_V2_TOOLS, (root, root + "/%")):
         a = _action_from_tool(data, base_dir)
@@ -265,9 +293,16 @@ def extract_opencode(
         for rec in merged.values():
             by_user_session.setdefault(rec["session_id"], []).append(rec)
         for session_id, recs in by_user_session.items():
-            _pair_session(recs, asst.get(session_id, []), tools.get(session_id, []))
+            _pair_session(
+                recs,
+                asst.get(session_id, []),
+                tools.get(session_id, []),
+            )
 
-        for rec in sorted(merged.values(), key=lambda r: (r["time_ms"], r["session_id"])):
+        for rec in sorted(
+            merged.values(),
+            key=lambda r: (r["time_ms"], r["session_id"]),
+        ):
             if rec["time_ms"] >= cutoff_ms:
                 yield rec
     finally:

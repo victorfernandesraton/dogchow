@@ -23,7 +23,10 @@ class CliTestCase(unittest.TestCase):
         self._tmp = TemporaryDirectory()
         self.root = Path(self._tmp.name) / "proj"
         self.root.mkdir(parents=True)
-        self.db = make_opencode_db(Path(self._tmp.name) / "opencode.db", directory=str(self.root))
+        self.db = make_opencode_db(
+            Path(self._tmp.name) / "opencode.db",
+            directory=str(self.root),
+        )
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -75,9 +78,14 @@ class TestDefaultCurate(CliTestCase):
 
     def test_interactions_json_guarda_noisy(self):
         self.curate()
-        data = json.loads((self.chow_dir() / "interactions.json").read_text(encoding="utf-8"))
+        data = json.loads(
+            (self.chow_dir() / "interactions.json").read_text(encoding="utf-8"),
+        )
         self.assertEqual(data["counts"]["total"], 2)
-        self.assertEqual(data["counts"]["noisy"], 1)  # "ok" marcado, não descartado
+        self.assertEqual(
+            data["counts"]["noisy"],
+            1,
+        )  # "ok" marcado, não descartado
         self.assertIn("reply", data["interactions"][0])
 
 
@@ -96,10 +104,20 @@ class TestReportCommand(CliTestCase):
         before = (self.chow_dir() / "report.md").read_text(encoding="utf-8")
         out = self.run_cli("report", "--root", str(self.root), "--stdout")
         self.assertIn("# chow report", out)
-        self.assertEqual((self.chow_dir() / "report.md").read_text(encoding="utf-8"), before)
+        self.assertEqual(
+            (self.chow_dir() / "report.md").read_text(encoding="utf-8"),
+            before,
+        )
 
     def test_group_score_nao_agrupa_sessao(self):
-        out = self.run_cli("report", "--root", str(self.root), "--stdout", "--group", "score")
+        out = self.run_cli(
+            "report",
+            "--root",
+            str(self.root),
+            "--stdout",
+            "--group",
+            "score",
+        )
         self.assertNotIn("## T1", out)
 
 
@@ -139,7 +157,10 @@ class TestEvidence(CliTestCase):
             "1",
         )
         lines = [row for row in out.splitlines() if row.strip()]
-        self.assertEqual(lines[0].split(",")[:5], ["id", "date", "repo", "theme", "score"])
+        self.assertEqual(
+            lines[0].split(",")[:5],
+            ["id", "date", "repo", "theme", "score"],
+        )
         self.assertLessEqual(len(lines), 2)
 
     def test_tsv(self):

@@ -54,7 +54,9 @@ def render_groups(
                 {
                     "key": sid,
                     "title": title_txt,
-                    "dates": f"{dates[0]}…{dates[-1]}" if len(dates) > 1 else dates[0],
+                    "dates": f"{dates[0]}…{dates[-1]}"
+                    if len(dates) > 1
+                    else dates[0],
                     "msgs": msgs,
                     "last_ms": msgs[-1].get("time_ms", 0),
                 },
@@ -112,7 +114,8 @@ def render_digest(
     L: list[str] = [f"# chow digest — context onboarding: {repo_name}", ""]
     generated = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")
     L.append(
-        f"_{len(pool)} curated interactions considered · generated {generated}_"
+        f"_{len(pool)} curated interactions considered · "
+        f"generated {generated}_",
     )
     L.append("")
     L.append("## Recent decisions (read these before acting)")

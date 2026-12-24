@@ -53,7 +53,9 @@ def _action_from_block(block: dict, base_dir: str) -> str | None:
         cmd = " ".join(str(inp.get("command", "")).split())[:80]
         return f"bash: {cmd}" if cmd else None
     if name in _ACTION_TOOLS:
-        d = " ".join(str(inp.get("description", inp.get("prompt", ""))).split())[:60]
+        d = " ".join(
+            str(inp.get("description", inp.get("prompt", ""))).split(),
+        )[:60]
         return f"{name}: {d}" if d else None
     return None
 
@@ -160,7 +162,13 @@ def _extract_file(path: Path, root: str, cutoff_ms: int) -> Iterator[dict]:
                 if pending is not None:
                     yield pending
                     pending = None
-                pending = _interaction_from_user(obj, path.name, root, root_prefix, cutoff_ms)
+                pending = _interaction_from_user(
+                    obj,
+                    path.name,
+                    root,
+                    root_prefix,
+                    cutoff_ms,
+                )
             elif kind == "assistant" and not obj.get("isSidechain") and pending:
                 _feed_assistant(obj, pending)
     if pending is not None:

@@ -19,34 +19,40 @@ END = "<!-- chow:end -->"
 def render_snippet(root: Path) -> str:
     lines = [
         START,
-        _("## chow — agent-session feedback (dogfooding) for {root}").format(root=root.name),
+        _("## chow — agent-session feedback (dogfooding) for {root}").format(
+            root=root.name,
+        ),
         _(
-            "`chow` mines this project's agent sessions (OpenCode/Claude Code) for the "
-            "user's complaints and change requests, ranks them by theme and turns "
-            "them into improvement proposals.",
+            "`chow` curates this project's agent sessions (OpenCode/Claude "
+            "Code): your messages paired with the agent's replies, ranked by "
+            "recurring pain points, into one judgment report.",
         ),
         "",
         _(
-            "- Artifacts in `.chow/`: `report.md` (summary), `results.json` "
-            "(classified messages), `candidates.csv` (evidence table with stable ids), "
-            "`brief.md` (self-contained handoff prompt), `lexicon.generated.toml` "
-            "(mined lexicon).",
+            "- Artifacts in `.chow/`: `report.md` (the single judgment "
+            "document) and `interactions.json` (every interaction, including "
+            "the marked-noisy ones).",
         ),
-        _("- `chow update` — refresh everything from history (mine lexicon + report + brief)."),
+        _("- `chow` — curate: refresh the report from the session history."),
         _(
-            "- `chow brief [--theme T] [--repo R] --stdout` — scoped handoff prompt "
-            "(example: `chow brief --theme testes --repo popapi --stdout`).",
+            "- `chow report --stdout` — print the report "
+            "(--group session|score).",
         ),
         _(
-            "- `chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]` "
-            "— filterable evidence table (cite evidence by `id`).",
+            "- `chow digest [repo] [--since N]` — context onboarding "
+            "for a new session in a repo.",
+        ),
+        _(
+            "- `chow evidence [--format csv|tsv] [--min-score N]` — "
+            "filterable evidence table (cite evidence by `id`).",
         ),
         _("- `chow clean` — remove the `.chow/` artifacts."),
         "",
         _(
-            "Before proposing changes to skills/AGENTS.md/docs, run `chow update` "
-            "and follow `.chow/brief.md`. Cite evidence by id — every proposal "
-            "needs ≥ 2 ids from `.chow/candidates.csv`.",
+            "Before changing skills/AGENTS.md/docs, run `chow` and follow the "
+            "report: it embeds the recurring pain points (statistics) and the "
+            "interaction dossier. The report defines the judgment taxonomy "
+            "(doc / agentic / harness / code / nothing) and the approval flow.",
         ),
         END,
     ]

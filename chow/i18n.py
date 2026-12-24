@@ -23,7 +23,9 @@ _DOMAIN = "chow"
 class _I18nState:
     """Estado do gettext (sem `global` — PLW0603)."""
 
-    translation: gettext.NullTranslations | gettext.GNUTranslations = gettext.NullTranslations()
+    translation: gettext.NullTranslations | gettext.GNUTranslations = (
+        gettext.NullTranslations()
+    )
     current = "en"
 
 

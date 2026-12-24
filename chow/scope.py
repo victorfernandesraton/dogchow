@@ -42,7 +42,8 @@ class Scope:
 
 
 def git_toplevel(start: Path) -> Path | None:
-    """Sobe de ``start`` até o primeiro diretório com ``.git`` (dir ou arquivo)."""
+    """Sobe de ``start`` até o primeiro diretório com ``.git``
+    (dir ou arquivo)."""
     p = start.resolve()
     while True:
         if (p / ".git").exists():
@@ -60,7 +61,10 @@ def _superproject_from_gitfile(root: Path) -> Path | None:
     g = root / ".git"
     if not g.is_file():
         return None
-    m = re.search(r"gitdir:\s*(\S+)", g.read_text(encoding="utf-8", errors="replace"))
+    m = re.search(
+        r"gitdir:\s*(\S+)",
+        g.read_text(encoding="utf-8", errors="replace"),
+    )
     if not m:
         return None
     gitdir = (root / m.group(1)).resolve()  # <super>/.git/modules/<nome>
@@ -133,7 +137,11 @@ def resolve_scope(root: Path, exclude: list[str]) -> Scope:
     known.update(load_repos_toml(root))
     # subdiretórios de 1º nível existentes em disco cobrem repos fora dos dois
     for child in sorted(root.iterdir()):
-        if child.is_dir() and not child.name.startswith(".") and child.name not in known:
+        if (
+            child.is_dir()
+            and not child.name.startswith(".")
+            and child.name not in known
+        ):
             known[child.name] = child
     known = {k: v for k, v in known.items() if k not in excl}
     n_sub = len(gitmodules_paths(root))
@@ -200,10 +208,14 @@ def describe_context(scope: Scope) -> str:
 
     if scope.is_submodule:
         if scope.superproject:
-            return _("submodule root (submodule of {super})").format(super=scope.superproject)
+            return _("submodule root (submodule of {super})").format(
+                super=scope.superproject,
+            )
         return _("submodule root")
     if scope.is_repo and scope.n_submodules:
-        return _("superproject with {n} submodules").format(n=scope.n_submodules)
+        return _("superproject with {n} submodules").format(
+            n=scope.n_submodules,
+        )
     if scope.is_repo:
         return _("plain repo (no submodules)")
     return _("outside a git repository")

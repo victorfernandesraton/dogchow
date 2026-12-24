@@ -85,7 +85,9 @@ class Lexicon:
                     theme_scores[theme.name] += rule.weight
                     if rule.label:
                         matched[theme.name].append(rule.label)
-        complaint = sum(r.weight for r in self.complaint if r.pattern.search(text))
+        complaint = sum(
+            r.weight for r in self.complaint if r.pattern.search(text)
+        )
         top_theme = max(theme_scores, key=lambda t: theme_scores[t])
         if theme_scores[top_theme] == 0.0:
             top_theme = None
@@ -117,7 +119,10 @@ def project_lexicon_path(root: Path) -> Path:
     return root / ".chow.toml"
 
 
-def discover_lexicon_paths(root: Path, explicit: Path | None = None) -> list[Path]:
+def discover_lexicon_paths(
+    root: Path,
+    explicit: Path | None = None,
+) -> list[Path]:
     paths = [default_lexicon_path()]
     user = user_lexicon_path()
     if user.is_file():
@@ -137,7 +142,10 @@ def _read_toml(path: Path) -> dict:
         raise SystemExit(f"lexicon inválido em {path}: {e}") from e
     schema = data.get("schema", SUPPORTED_SCHEMA)
     if schema != SUPPORTED_SCHEMA:
-        raise SystemExit(f"lexicon em {path} usa schema {schema!r}; suportado: {SUPPORTED_SCHEMA}")
+        raise SystemExit(
+            f"lexicon em {path} usa schema {schema!r}; "
+            f"suportado: {SUPPORTED_SCHEMA}",
+        )
     return data
 
 
@@ -164,7 +172,8 @@ def _load_layer(data: dict, lex: Lexicon) -> None:
             theme = existing
 
         def _lang_dict(value) -> dict[str, str]:
-            # string → aplica nos dois idiomas; tabela {pt=..., en=...} → por idioma
+            # string → aplica no idioma EN
+            # (tabela {pt=..., en=...} → por idioma)
             if isinstance(value, dict):
                 return {str(k): str(v) for k, v in value.items() if v}
             if isinstance(value, str) and value:
@@ -199,5 +208,8 @@ def load_lexicon(paths: list[Path]) -> Lexicon:
 
 def init_lexicon(out: Path) -> Path:
     """Copia o léxico default embutido para ``out`` (para o usuário editar)."""
-    out.write_text(default_lexicon_path().read_text(encoding="utf-8"), encoding="utf-8")
+    out.write_text(
+        default_lexicon_path().read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
     return out

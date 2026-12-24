@@ -41,13 +41,19 @@ from .lexicon import (
     load_lexicon,
 )
 from .opencode import extract_opencode
-from .scope import describe_context, git_toplevel, normalize_directory, resolve_scope
+from .scope import (
+    describe_context,
+    git_toplevel,
+    normalize_directory,
+    resolve_scope,
+)
 
 ARTIFACTS = ("interactions.json", "report.md")
 
 SUBCOMMANDS: dict[str, str] = {
     "report": "regenerate/print report.md (the single judgment document)",
-    "digest": "context onboarding for a repo (rules, recent decisions, neighbours)",
+    "digest": "context onboarding for a repo "
+    "(rules, recent decisions, neighbours)",
     "evidence": "filterable evidence table (csv/tsv)",
     "init": "copy the bundled lexicon.toml for editing",
     "init-agents": "document chow in the project's AGENTS.md (idempotent)",
@@ -57,7 +63,8 @@ SUBCOMMANDS: dict[str, str] = {
 
 
 def parse_since(value: str) -> tuple[int, str]:
-    """Aceita '90d', '12w', '6m', '1y' ou 'YYYY-MM-DD'. Retorna (cutoff_ms, descrição)."""
+    """Aceita '90d', '12w', '6m', '1y' ou 'YYYY-MM-DD'.
+    Retorna (cutoff_ms, descrição)."""
     value = value.strip().lower()
     m = re.fullmatch(r"(\d+)\s*(d|w|m|y)", value)
     if m:
@@ -74,7 +81,10 @@ def parse_since(value: str) -> tuple[int, str]:
         dt = datetime.fromisoformat(value)
         return int(dt.timestamp() * 1000), value
     except ValueError:
-        msg = _("invalid --since: {value!r} (use '90d', '12w', '6m', '1y' or YYYY-MM-DD)").format(
+        msg = _(
+            "invalid --since: {value!r} "
+            "(use '90d', '12w', '6m', '1y' or YYYY-MM-DD)",
+        ).format(
             value=value,
         )
         raise argparse.ArgumentTypeError(msg) from None
@@ -92,7 +102,8 @@ def _add_analysis_args(p: argparse.ArgumentParser) -> None:
         type=Path,
         default=None,
         help=_(
-            "project root to analyze (default: git toplevel of cwd; artifacts go to <root>/.chow/)",
+            "project root to analyze (default: git toplevel of cwd; "
+            "artifacts go to <root>/.chow/)",
         ),
     )
     p.add_argument(
@@ -117,19 +128,28 @@ def _add_analysis_args(p: argparse.ArgumentParser) -> None:
         "--lang",
         choices=["auto", "pt", "en"],
         default="auto",
-        help=_("language of generated artifacts (default: auto = system locale, via gettext)"),
+        help=_(
+            "language of generated artifacts "
+            "(default: auto = system locale, via gettext)",
+        ),
     )
     p.add_argument(
         "--db",
         type=Path,
         default=None,
-        help=_("OpenCode DB path (default: $OPENCODE_DB or ~/.local/share/opencode/opencode.db)"),
+        help=_(
+            "OpenCode DB path (default: $OPENCODE_DB or "
+            "~/.local/share/opencode/opencode.db)",
+        ),
     )
     p.add_argument(
         "--claude-dir",
         type=Path,
         default=None,
-        help=_("Claude Code projects dir (default: $CLAUDE_PROJECTS or ~/.claude/projects)"),
+        help=_(
+            "Claude Code projects dir "
+            "(default: $CLAUDE_PROJECTS or ~/.claude/projects)",
+        ),
     )
     p.add_argument(
         "--lexicon",
@@ -142,13 +162,21 @@ def _add_analysis_args(p: argparse.ArgumentParser) -> None:
     )
 
 
-def _extract_messages(args, scope, cutoff_ms: int, sources: list[str]) -> list[dict]:
+def _extract_messages(
+    args,
+    scope,
+    cutoff_ms: int,
+    sources: list[str],
+) -> list[dict]:
     raw: list[dict] = []
     if "opencode" in sources:
         db = (
             args.db
             or Path(
-                os.environ.get("OPENCODE_DB", "~/.local/share/opencode/opencode.db"),
+                os.environ.get(
+                    "OPENCODE_DB",
+                    "~/.local/share/opencode/opencode.db",
+                ),
             ).expanduser()
         )
         raw.extend(extract_opencode(str(scope.root), cutoff_ms, db))
@@ -173,7 +201,9 @@ def _prepare(args):
         "claude": ["claude"],
     }[args.source]
     scope = resolve_scope(args.root, exclude)
-    lex = load_lexicon(discover_lexicon_paths(args.root, getattr(args, "lexicon", None)))
+    lex = load_lexicon(
+        discover_lexicon_paths(args.root, getattr(args, "lexicon", None)),
+    )
     return cutoff_ms, since_desc, exclude, sources, scope, lex
 
 
@@ -199,17 +229,26 @@ def run_curate(args) -> int:
     interactions = _curate(args, scope, lex, cutoff_ms, sources)
     out_dir = args.root / ".chow"
     out_dir.mkdir(parents=True, exist_ok=True)
-    write_interactions(_interactions_path(args.root), interactions, scope, since_desc)
+    write_interactions(
+        _interactions_path(args.root),
+        interactions,
+        scope,
+        since_desc,
+    )
 
     curated_list = curated(interactions)
     report_path = out_dir / "report.md"
-    options = ReportOptions(lang=args.lang, title=f"{args.root.name} · {since_desc}")
+    options = ReportOptions(
+        lang=args.lang,
+        title=f"{args.root.name} · {since_desc}",
+    )
     write_report(curated_list, args.root, report_path, lex=lex, options=options)
 
     noisy = len(interactions) - len(curated_list)
     print(
         _(
-            "Interactions: {total} (curated: {kept}, marked noisy: {noisy}) · Sessions: {sessions}",
+            "Interactions: {total} (curated: {kept}, marked noisy: {noisy}) "
+            "· Sessions: {sessions}",
         ).format(
             total=len(interactions),
             kept=len(curated_list),
@@ -219,7 +258,11 @@ def run_curate(args) -> int:
     )
     print()
     print(_("Report: {path}").format(path=report_path.resolve()))
-    print(_("Data:    {path}").format(path=(_interactions_path(args.root)).resolve()))
+    print(
+        _("Data:    {path}").format(
+            path=(_interactions_path(args.root)).resolve(),
+        ),
+    )
     return 0
 
 
@@ -239,7 +282,9 @@ def run_report(argv: list[str]) -> int:
         "--json",
         type=Path,
         default=None,
-        help=_("input interactions.json (default: <root>/.chow/interactions.json)"),
+        help=_(
+            "input interactions.json (default: <root>/.chow/interactions.json)",
+        ),
     )
     p.add_argument(
         "--group",
@@ -267,7 +312,11 @@ def run_report(argv: list[str]) -> int:
         p.error(f"{src} {_('does not exist — run')} 'chow' {_('first.')}")
     interactions, _meta = load_interactions(src)
     lex = load_lexicon(discover_lexicon_paths(root, None))
-    options = ReportOptions(lang=args.lang, group=args.group, dossier_cap=args.dossier)
+    options = ReportOptions(
+        lang=args.lang,
+        group=args.group,
+        dossier_cap=args.dossier,
+    )
     text = render_report(curated(interactions), root, lex=lex, options=options)
     if args.stdout:
         sys.stdout.write(text)
@@ -295,14 +344,24 @@ def run_digest(argv: list[str]) -> int:
         help=_("repo key to focus (default: whole root scope; '.' = root)"),
     )
     p.add_argument("--root", type=Path, default=None)
-    p.add_argument("--json", type=Path, default=None, help=_("input interactions.json"))
+    p.add_argument(
+        "--json",
+        type=Path,
+        default=None,
+        help=_("input interactions.json"),
+    )
     p.add_argument(
         "--since",
         type=int,
         default=None,
         help=_("only interactions from the last N days"),
     )
-    p.add_argument("--max", type=int, default=15, help=_("max decisions embedded (default: 15)"))
+    p.add_argument(
+        "--max",
+        type=int,
+        default=15,
+        help=_("max decisions embedded (default: 15)"),
+    )
     p.add_argument("--stdout", action="store_true")
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
     args = p.parse_args(argv)
@@ -342,7 +401,12 @@ def run_evidence(argv: list[str]) -> int:
         ),
     )
     p.add_argument("--root", type=Path, default=None)
-    p.add_argument("--json", type=Path, default=None, help=_("input interactions.json"))
+    p.add_argument(
+        "--json",
+        type=Path,
+        default=None,
+        help=_("input interactions.json"),
+    )
     p.add_argument("--format", choices=["csv", "tsv"], default="csv")
     p.add_argument(
         "--theme",
@@ -363,7 +427,12 @@ def run_evidence(argv: list[str]) -> int:
         help=_("min complaint_score (default: 2)"),
     )
     p.add_argument("--limit", type=int, default=0, help=_("max rows (0 = all)"))
-    p.add_argument("--out", type=Path, default=None, help=_("write to file instead of stdout"))
+    p.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help=_("write to file instead of stdout"),
+    )
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
     args = p.parse_args(argv)
     set_lang(args.lang)
@@ -381,7 +450,13 @@ def run_evidence(argv: list[str]) -> int:
         m["complaint_score"] = m.get("complaint_score", 0)
         if m["complaint_score"] >= args.min_score:
             scored.append(m)
-    scored.sort(key=lambda m: (-m["complaint_score"], m.get("date", ""), m.get("id", "")))
+    scored.sort(
+        key=lambda m: (
+            -m["complaint_score"],
+            m.get("date", ""),
+            m.get("id", ""),
+        ),
+    )
     scored = filter_candidates(scored, theme=args.theme, repo=args.repo)
     if args.limit:
         scored = scored[: args.limit]
@@ -390,7 +465,10 @@ def run_evidence(argv: list[str]) -> int:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")
         print(
-            _("{n} evidence rows written to {path}").format(n=len(scored), path=args.out.resolve()),
+            _("{n} evidence rows written to {path}").format(
+                n=len(scored),
+                path=args.out.resolve(),
+            ),
         )
     else:
         sys.stdout.write(text)
@@ -434,7 +512,11 @@ def run_agents_doc(argv: list[str]) -> int:
         help=_("target file (default: <root>/AGENTS.md)"),
     )
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
-    p.add_argument("--dry-run", action="store_true", help=_("show the block without writing"))
+    p.add_argument(
+        "--dry-run",
+        action="store_true",
+        help=_("show the block without writing"),
+    )
     args = p.parse_args(argv)
     set_lang(args.lang)
     root = _resolve_root(args.root)
@@ -444,15 +526,27 @@ def run_agents_doc(argv: list[str]) -> int:
         print(f"[dry-run] {_('target')}: {target}")
         return 0
     created, _snippet = inject_agents_doc(root, target)
-    print(_("{}: {}").format(_("created") if created else _("updated"), target.resolve()))
-    print(_("Block between <!-- chow:start --> and <!-- chow:end --> (idempotent)."))
+    print(
+        _("{}: {}").format(
+            _("created") if created else _("updated"),
+            target.resolve(),
+        ),
+    )
+    print(
+        _(
+            "Block between <!-- chow:start --> and <!-- chow:end --> "
+            "(idempotent).",
+        ),
+    )
     return 0
 
 
 def run_clean(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="chow clean",
-        description=_("Remove the artifacts generated by chow (<root>/.chow/)."),
+        description=_(
+            "Remove the artifacts generated by chow (<root>/.chow/).",
+        ),
     )
     p.add_argument(
         "--root",
@@ -460,7 +554,11 @@ def run_clean(argv: list[str]) -> int:
         default=None,
         help=_("project root (default: git toplevel of cwd)"),
     )
-    p.add_argument("--dry-run", action="store_true", help=_("only show what would be removed"))
+    p.add_argument(
+        "--dry-run",
+        action="store_true",
+        help=_("only show what would be removed"),
+    )
     args = p.parse_args(argv)
     root = _resolve_root(args.root)
     resdir = root / ".chow"
@@ -469,7 +567,12 @@ def run_clean(argv: list[str]) -> int:
         print(_("Nothing to clean in {path}").format(path=resdir))
         return 0
     for f in targets:
-        print(("{}: {}").format(_("[dry-run] would remove") if args.dry_run else _("removed"), f))
+        print(
+            ("{}: {}").format(
+                _("[dry-run] would remove") if args.dry_run else _("removed"),
+                f,
+            ),
+        )
     if not args.dry_run:
         for f in targets:
             f.unlink()
@@ -508,7 +611,9 @@ def _detect_install() -> tuple[str, Path | None]:
         return "pipx", None
     if ".venv" in exe.parts:
         project = exe.parents[2]
-        if (project / "pyproject.toml").is_file() and (project / "chow").is_dir():
+        if (project / "pyproject.toml").is_file() and (
+            project / "chow"
+        ).is_dir():
             return "source", project
     return "unknown", None
 
@@ -542,10 +647,19 @@ def _print_install_method(method: str, project: Path | None) -> int:
     elif method == "pipx":
         print(_("Install method: pipx install dogchow"))
     elif method == "source":
-        print(_("Install method: local source ({project})").format(project=project))
+        print(
+            _("Install method: local source ({project})").format(
+                project=project,
+            ),
+        )
     else:
         print(_("Install method: unknown"))
-        print(_("Update manually: uv tool upgrade dogchow | pipx upgrade dogchow"))
+        print(
+            _(
+                "Update manually: uv tool upgrade dogchow "
+                "| pipx upgrade dogchow",
+            ),
+        )
         return 1
     return 0
 
@@ -555,7 +669,9 @@ def _upgrade_uv() -> int:
     # mesma versão, reinstala direto da fonte original (receipt)
     source = _uv_receipt_source()
     if source:
-        rc = _run_stream(["uv", "tool", "install", "--reinstall", "--force", source])
+        rc = _run_stream(
+            ["uv", "tool", "install", "--reinstall", "--force", source],
+        )
     else:
         rc = _run_stream(["uv", "tool", "upgrade", "dogchow"])
     if rc != 0:
@@ -612,7 +728,9 @@ def _upgrade(args) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     epilog_lines = [_("commands:")]
-    epilog_lines += [f"  {name:<13} {_(help_)}" for name, help_ in SUBCOMMANDS.items()]
+    epilog_lines += [
+        f"  {name:<13} {_(help_)}" for name, help_ in SUBCOMMANDS.items()
+    ]
     epilog_lines += [
         "",
         _(

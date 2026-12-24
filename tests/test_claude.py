@@ -14,14 +14,23 @@ class TestClaudeExtract(unittest.TestCase):
         self._tmp = TemporaryDirectory()
         projects = Path(self._tmp.name) / "projects"
         self.jsonl = make_claude_jsonl(projects / "proj" / "uuid-1.jsonl")
-        self.recs = list(extract_claude("/tmp/claude-proj", cutoff_ms=0, projects_dir=projects))
+        self.recs = list(
+            extract_claude(
+                "/tmp/claude-proj",
+                cutoff_ms=0,
+                projects_dir=projects,
+            ),
+        )
 
     def tearDown(self):
         self._tmp.cleanup()
 
     def test_extrai_as_interacoes(self):
         self.assertEqual(len(self.recs), 2)
-        self.assertIn("esse arquivo devia morar em docs/agents", self.recs[0]["text"])
+        self.assertIn(
+            "esse arquivo devia morar em docs/agents",
+            self.recs[0]["text"],
+        )
 
     def test_sidechain_ignorado(self):
         self.assertFalse(any("sidechain" in r["text"] for r in self.recs))

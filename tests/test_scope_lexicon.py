@@ -12,12 +12,18 @@ from chow.scope import normalize_directory, resolve_scope
 def _make_root(tmp: Path) -> Path:
     root = tmp / "proj"
     (root / ".git").mkdir(parents=True)  # superprojeto
-    (root / "repos.toml").write_text('version = 1\n[[repos]]\ndir = "popapi"\n', encoding="utf-8")
+    (root / "repos.toml").write_text(
+        'version = 1\n[[repos]]\ndir = "popapi"\n',
+        encoding="utf-8",
+    )
     (root / "popapi").mkdir()
     (root / "app").mkdir()  # excluído por padrão
     sub = root / "popbff"
     sub.mkdir()
-    (sub / ".git").write_text("gitdir: ../.git/modules/popbff\n", encoding="utf-8")
+    (sub / ".git").write_text(
+        "gitdir: ../.git/modules/popbff\n",
+        encoding="utf-8",
+    )
     return root
 
 
@@ -36,21 +42,33 @@ class TestScope(unittest.TestCase):
         self.assertEqual(sub.names, {"."})
 
     def test_normaliza_sessoes(self):
-        self.assertEqual(normalize_directory(f"{self.root}/popapi", self.scope), "popapi")
-        self.assertEqual(normalize_directory(f"{self.root}/app", self.scope), None)
+        self.assertEqual(
+            normalize_directory(f"{self.root}/popapi", self.scope),
+            "popapi",
+        )
+        self.assertEqual(
+            normalize_directory(f"{self.root}/app", self.scope),
+            None,
+        )
         self.assertEqual(
             normalize_directory(f"{self.root}/.git/modules/popapi", self.scope),
             "popapi",
         )
         self.assertEqual(
-            normalize_directory(f"{self.root}/worktrees/popapi/slug/popapi", self.scope),
+            normalize_directory(
+                f"{self.root}/worktrees/popapi/slug/popapi",
+                self.scope,
+            ),
             "popapi",
         )
         self.assertEqual(normalize_directory(str(self.root), self.scope), ".")
 
     def test_submodulo_root_mapeia_tudo_para_raiz(self):
         sub_scope = resolve_scope(self.root / "popbff", exclude=[])
-        self.assertEqual(normalize_directory(f"{self.root}/popbff/src/deep", sub_scope), ".")
+        self.assertEqual(
+            normalize_directory(f"{self.root}/popbff/src/deep", sub_scope),
+            ".",
+        )
 
 
 class TestNoise(unittest.TestCase):
@@ -62,12 +80,15 @@ class TestNoise(unittest.TestCase):
         self.assertTrue(is_noise("sim", self.lex))
 
     def test_resposta_de_opcao_e_ruido(self):
-        self.assertTrue(is_noise("Sim, rodar e entregar (Recomendado)", self.lex))
+        self.assertTrue(
+            is_noise("Sim, rodar e entregar (Recomendado)", self.lex),
+        )
 
     def test_instrucao_real_nao_e_ruido(self):
         self.assertFalse(
             is_noise(
-                "nao cara vamos la de novo, nada de mock, teste levantando o app",
+                "nao cara vamos la de novo, nada de mock, "
+                "teste levantando o app",
                 self.lex,
             ),
         )
@@ -105,7 +126,8 @@ class TestLexiconMerge(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             layer = Path(tmp) / "layer.toml"
             layer.write_text(
-                'schema = 1\n[[theme]]\nname = "tests"\ndescription = "Tests suite"\n',
+                'schema = 1\n[[theme]]\nname = "tests"\n'
+                'description = "Tests suite"\n',
                 encoding="utf-8",
             )
             lex = load_lexicon([default_lexicon_path(), layer])

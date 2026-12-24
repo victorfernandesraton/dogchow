@@ -43,12 +43,23 @@ class TestReport(unittest.TestCase):
         self._tmp.cleanup()
 
     def _render(self, group="session", cap=40):
-        opts = ReportOptions(top_per_theme=6, lang="en", group=group, dossier_cap=cap)
+        opts = ReportOptions(
+            top_per_theme=6,
+            lang="en",
+            group=group,
+            dossier_cap=cap,
+        )
         return render_report(CURATED, self.root, lex=self.lex, options=opts)
 
     def test_taxonomia_presente(self):
         text = self._render()
-        for cat in ("**doc**", "**agentic**", "**harness**", "**code**", "**nothing**"):
+        for cat in (
+            "**doc**",
+            "**agentic**",
+            "**harness**",
+            "**code**",
+            "**nothing**",
+        ):
             self.assertIn(cat, text)
         self.assertIn("Litmus test", text)
 

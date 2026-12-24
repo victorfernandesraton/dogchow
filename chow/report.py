@@ -82,26 +82,44 @@ def _report_head(args: dict) -> list[str]:
         "",
         _("- **Root:** `{root}`").format(root=args["root"]),
         _("- **Window:** since {since}").format(since=args["since_desc"]),
-        _("- **Sources:** {sources}").format(sources=", ".join(args["sources"])),
-        _("- **Excluded:** {excluded}").format(excluded=", ".join(args["exclude"]) or "—"),
-        _("- **Complaint threshold:** {threshold}").format(threshold=args["threshold"]),
+        _("- **Sources:** {sources}").format(
+            sources=", ".join(args["sources"]),
+        ),
+        _("- **Excluded:** {excluded}").format(
+            excluded=", ".join(args["exclude"]) or "—",
+        ),
+        _("- **Complaint threshold:** {threshold}").format(
+            threshold=args["threshold"],
+        ),
         "",
         _("## Summary"),
         "",
         _("- {n} sessions considered").format(n=args["n_sessions"]),
-        _("- {n} of your messages kept (after noise filtering)").format(n=len(args["msgs"])),
-        _("- **{n} candidates** for complaint / change request").format(n=len(args["candidates"])),
+        _("- {n} of your messages kept (after noise filtering)").format(
+            n=len(args["msgs"]),
+        ),
+        _("- **{n} candidates** for complaint / change request").format(
+            n=len(args["candidates"]),
+        ),
         "",
     ]
 
 
-def _ranking_lines(candidates: list[dict], lex: Lexicon | None, top: int) -> list[str]:
-    by_theme_cands: Counter[str] = Counter(m["top_theme"] for m in candidates if m["top_theme"])
+def _ranking_lines(
+    candidates: list[dict],
+    lex: Lexicon | None,
+    top: int,
+) -> list[str]:
+    by_theme_cands: Counter[str] = Counter(
+        m["top_theme"] for m in candidates if m["top_theme"]
+    )
     theme_terms: dict[str, Counter[str]] = defaultdict(Counter)
     for m in candidates:
         if m["top_theme"]:
             theme_terms[m["top_theme"]].update(m["matched_terms"])
-    themes_order = [t.name for t in lex.themes] if lex else sorted(by_theme_cands)
+    themes_order = (
+        [t.name for t in lex.themes] if lex else sorted(by_theme_cands)
+    )
     ranked = sorted(themes_order, key=lambda t: -by_theme_cands[t])
     lines = [
         _("## Ranking by theme"),
@@ -110,8 +128,14 @@ def _ranking_lines(candidates: list[dict], lex: Lexicon | None, top: int) -> lis
         "|---|------|-----------|--------------------|",
     ]
     for i, theme in enumerate(ranked, 1):
-        terms = ", ".join(_(t) for t, _c in theme_terms[theme].most_common(6)) or "—"
-        lines.append(f"| {i} | {theme_title(theme, lex)} | {by_theme_cands[theme]} | {terms} |")
+        terms = (
+            ", ".join(_(t) for t, _c in theme_terms[theme].most_common(6))
+            or "—"
+        )
+        lines.append(
+            f"| {i} | {theme_title(theme, lex)} | {by_theme_cands[theme]} "
+            f"| {terms} |",
+        )
     no_theme = sum(1 for m in candidates if not m["top_theme"])
     if no_theme:
         lines.append(f"| — | {_('no theme')} | {no_theme} | — |")
@@ -146,8 +170,10 @@ def _theme_detail_lines(
         for m in examples:
             title = m.get("session_title") or m["session_id"]
             lines.append(
-                f"- [{m.get('id', '')}] **{m['repo']}** · {_fmt_date(m['time_ms'])} · "
-                f"{_('session')} “{title}” · {_('complaint')} {m['complaint_score']}",
+                f"- [{m.get('id', '')}] **{m['repo']}** · "
+                f"{_fmt_date(m['time_ms'])} · "
+                f"{_('session')} “{title}” · "
+                f"{_('complaint')} {m['complaint_score']}",
             )
             lines.append(f"  > “{_quote(m['text'])}”")
         lines.append("")
@@ -164,13 +190,20 @@ def _recurring_lines(candidates: list[dict], threshold: float) -> list[str]:
         return []
     lines = [_("## Recurring corrections (high score)"), ""]
     for m in strong:
-        lines.append(f"- [{m.get('id', '')}] **{m['repo']}** · {_fmt_date(m['time_ms'])}")
+        lines.append(
+            f"- [{m.get('id', '')}] **{m['repo']}** · "
+            f"{_fmt_date(m['time_ms'])}",
+        )
         lines.append(f"  > “{_quote(m['text'], 300)}”")
     lines.append("")
     return lines
 
 
-def _repos_lines(msgs: list[dict], candidates: list[dict], scope: Scope) -> list[str]:
+def _repos_lines(
+    msgs: list[dict],
+    candidates: list[dict],
+    scope: Scope,
+) -> list[str]:
     by_repo_msgs: Counter[str] = Counter(m["repo"] for m in msgs)
     by_repo_cands: Counter[str] = Counter(m["repo"] for m in candidates)
     lines = [
@@ -180,15 +213,21 @@ def _repos_lines(msgs: list[dict], candidates: list[dict], scope: Scope) -> list
         "|-------------|--------------------|------------|",
     ]
     lines.extend(
-        f"| {display_name(repo, scope)} | {by_repo_msgs[repo]} | {by_repo_cands[repo]} |"
-        for repo in sorted(set(by_repo_msgs) | set(by_repo_cands), key=lambda r: -by_repo_cands[r])
+        f"| {display_name(repo, scope)} | {by_repo_msgs[repo]} | "
+        f"{by_repo_cands[repo]} |"
+        for repo in sorted(
+            set(by_repo_msgs) | set(by_repo_cands),
+            key=lambda r: -by_repo_cands[r],
+        )
     )
     lines.append("")
     return lines
 
 
 def _monthly_lines(candidates: list[dict]) -> list[str]:
-    by_month: Counter[str] = Counter(_fmt_date(m["time_ms"])[:7] for m in candidates)
+    by_month: Counter[str] = Counter(
+        _fmt_date(m["time_ms"])[:7] for m in candidates
+    )
     if not by_month:
         return []
     lines = [
@@ -197,7 +236,9 @@ def _monthly_lines(candidates: list[dict]) -> list[str]:
         _("| Month | Candidates |"),
         "|-----|------------|",
     ]
-    lines.extend(f"| {month} | {by_month[month]} |" for month in sorted(by_month))
+    lines.extend(
+        f"| {month} | {by_month[month]} |" for month in sorted(by_month)
+    )
     lines.append("")
     return lines
 
@@ -242,4 +283,7 @@ def write_json(path: Path, msgs: list[dict], candidates: list[dict]) -> None:
         "candidates": [slim(m) for m in candidates],
         "messages": [slim(m) for m in msgs],
     }
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )

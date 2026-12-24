@@ -60,12 +60,17 @@ def write_interactions(
             for m in interactions
         ],
     }
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
 
 
 def load_interactions(path: Path) -> tuple[list[dict], dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    return data.get("interactions", []), {k: v for k, v in data.items() if k != "interactions"}
+    return data.get("interactions", []), {
+        k: v for k, v in data.items() if k != "interactions"
+    }
 
 
 def curated(interactions: list[dict]) -> list[dict]:

@@ -18,8 +18,9 @@ TEXT_LIMIT = 240
 
 def make_id(m: dict) -> str:
     key = (
-        f"{m.get('source', '')}|{m.get('session_id', '')}|{m.get('time_ms', '')}"
-        f"|{' '.join(m.get('text', '').split())[:200].lower()}"
+        f"{m.get('source', '')}|{m.get('session_id', '')}|"
+        f"{m.get('time_ms', '')}|"
+        f"{' '.join(m.get('text', '').split())[:200].lower()}"
     )
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:8]
 
@@ -42,7 +43,10 @@ def filter_candidates(
             m
             for m in out
             if m.get("top_theme")
-            and any(w == m["top_theme"].lower() or w in m["top_theme"].lower() for w in wanted)
+            and any(
+                w == m["top_theme"].lower() or w in m["top_theme"].lower()
+                for w in wanted
+            )
         ]
     if repo:
         wanted = [r.strip() for r in repo.split(",") if r.strip()]
@@ -84,5 +88,9 @@ def render(candidates: list[dict], fmt: str = "csv") -> str:
     return buf.getvalue()
 
 
-def write_candidates(path: Path, candidates: list[dict], fmt: str = "csv") -> None:
+def write_candidates(
+    path: Path,
+    candidates: list[dict],
+    fmt: str = "csv",
+) -> None:
     path.write_text(render(candidates, fmt), encoding="utf-8")
