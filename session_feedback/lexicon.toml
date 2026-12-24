@@ -1,0 +1,585 @@
+schema = 1
+
+# Marcadores de reclamação / pedido de mudança (complaint_score).
+[[complaint]]
+weight = 4.0
+pattern = 'eu j[áa] falei|eu j[áa] disse|eu j[áa] pedi|eu j[áa] explico'
+
+[[complaint]]
+weight = 4.0
+pattern = '\bj[áa] falei\b|\bj[áa] disse\b|\bj[áa] pedi\b'
+
+[[complaint]]
+weight = 4.0
+pattern = 'idiota|merda|\banta\b|burro|porra|droga|pqp|caralho'
+
+[[complaint]]
+weight = 3.5
+pattern = 'de novo\b'
+
+[[complaint]]
+weight = 3.0
+pattern = 'n[ãa]o era (pra|para)\b'
+
+[[complaint]]
+weight = 3.0
+pattern = '\bignor(o|ou|ando|e)\b|n[ãa]o (leu|seguiu|respeitou|olhou)'
+
+[[complaint]]
+weight = 3.0
+pattern = '\breverta|\breverte\b|\bdesfa[çc]a\b'
+
+[[complaint]]
+weight = 2.5
+pattern = 'n[ãa]o [ée] (pra|para)\b'
+
+[[complaint]]
+weight = 2.5
+pattern = '\bnada de\b'
+
+[[complaint]]
+weight = 2.5
+pattern = 'errado|errada'
+
+[[complaint]]
+weight = 2.5
+pattern = 'por que voc|pq voc|porque voc'
+
+[[complaint]]
+weight = 2.0
+pattern = '\bdeveria\b|\bdevia\b|\bdev[êe]\b'
+
+[[complaint]]
+weight = 2.0
+pattern = 'v[óo]c[êe] (n[ãa]o|nao)'
+
+[[complaint]]
+weight = 2.0
+pattern = '\bpq\b|por que\b'
+
+[[complaint]]
+weight = 2.0
+pattern = 'nunca (as |use|usei|fa[çc]|crie|p[õo]e|importe|toque|mex)'
+
+[[complaint]]
+weight = 2.0
+pattern = 't[áa] dando erro|ta dando errado|dando erro'
+
+[[complaint]]
+weight = 2.0
+pattern = '\bfalta\b|\bfaltou\b'
+
+[[complaint]]
+weight = 2.0
+pattern = 'sempre.*(errad|esquece|ignora)'
+
+[[complaint]]
+weight = 1.5
+pattern = 'n[ãa]o quero\b'
+
+[[complaint]]
+weight = 1.5
+pattern = '\bquero\b'
+
+[[complaint]]
+weight = 1.5
+pattern = 'ainda (da|d[á]|est[áa]|ta|fica)\b'
+
+[[complaint]]
+weight = 1.5
+pattern = 'sempre (gere|use|prefira|consulte|coloque|fa[çc]a|implemente|mantenha|apague)'
+
+[[complaint]]
+weight = 1.5
+pattern = '\bcorrig|\barruma|\bconserta|\brefaz'
+
+[[complaint]]
+weight = 1.0
+pattern = '\bprecis(a|o)\b'
+
+[[complaint]]
+weight = 1.0
+pattern = '\bpode (tirar|remover|adicionar|acrescentar|colocar|mudar|trocar)\b'
+
+[[complaint]]
+weight = 1.0
+pattern = '\bnunca\b'
+
+[[complaint]]
+weight = 1.0
+pattern = '\bsempre\b'
+
+[[complaint]]
+weight = 1.0
+pattern = '\bmudar|\btrocar\b'
+
+[[theme]]
+name = "arquitetura"
+description = "Arquitetura (camadas, fluxo entre serviços, responsabilidade)"
+hint = "AGENTS.md (arquitetura), docs de arquitetura, skills de design"
+
+[[theme.rules]]
+weight = 3.0
+pattern = '\barquitetur'
+label = "arquitetura"
+
+[[theme.rules]]
+weight = 2.5
+pattern = '\bcamadas?\b'
+label = "camada"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bresponsabilid'
+label = "responsabilidade"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bdono\b'
+label = "dono"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bcontratos?\b'
+label = "contrato"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bdesacop|\bacopla'
+label = "acoplamento"
+
+[[theme.rules]]
+weight = 2.0
+pattern = 'subm[óo]dulos?\b'
+label = "submódulo"
+
+[[theme.rules]]
+weight = 2.0
+pattern = 'm[ée]todo privad|classe privad|expor tudo'
+label = "encapsulamento"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\binje[çc][ãa]o|\bdi\b'
+label = "injeção de dependência"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\bfluxos?\b'
+label = "fluxo"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\bmonorepo\b'
+label = "monorepo"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\borquestr'
+label = "orquestração"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\bquem (chama|decide|valida)\b'
+label = "quem decide"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\bservi[çc]os?\b'
+label = "serviço"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\bdomain\b|\binfra\b|\bcore\b|\brotas?\b'
+label = "camada de código (domain/infra)"
+
+[[theme]]
+name = "local-de-arquivo"
+description = "Local de arquivo (onde criar/mover, pasta/diretório errado)"
+hint = "AGENTS.md (localização de artefatos), skills de estrutura"
+
+[[theme.rules]]
+weight = 3.0
+pattern = 'lugar (certo|errado|correto|errada)'
+label = "lugar certo/errado"
+
+[[theme.rules]]
+weight = 3.0
+pattern = '(onde|em qual|qual) (pasta|diret[óo]rio|lugar|arquivo|local)'
+label = "onde fica"
+
+[[theme.rules]]
+weight = 2.5
+pattern = 'no lugar errado|fora do lugar'
+label = "no lugar errado"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bmover?\b|\bmova\b|\bmoveu\b'
+label = "mover"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\brenomea|nome errado'
+label = "renomear"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bcriou? (em|no|na)\b'
+label = "criou em"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\bna pasta|\bna raiz|\bno diret[óo]rio'
+label = "pasta/raiz"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\bpaths?\b|\bcaminhos?\b|\bdiret[óo]rios?\b'
+label = "path/diretório"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\bestrutura de pasta'
+label = "estrutura de pastas"
+
+[[theme]]
+name = "componentes"
+description = "Componentes (endpoints, schemas, eventos, infra, serviços)"
+hint = "skills específicas de serviço, docs de contratos/eventos"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bendpoints?\b'
+label = "endpoint"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\brotas?\b'
+label = "rota"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bschemas?\b|\bpayloa'
+label = "schema/payload"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bmigra[çc]|migrat'
+label = "migração"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bworkers?\b|\bfilas?\b|\bqueue\b'
+label = "fila/worker"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bcompose\b'
+label = "compose"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bneo4j|postgres|keycloak|couchdb|valkey|rabbitmq'
+label = "infra (db/queue)"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\brealm\b|\bclient[s]? (no )?realm|\bnsfw\b|secrets?\b'
+label = "realm/nsfw/secrets"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\beventos?\b|exchange|fanout|dlq'
+label = "evento/exchange"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bcolunas?\b|\btabelas?\b|\bbanco (de dados|do|da)\b|\bdatabase\b'
+label = "banco/tabela/coluna"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\benv\b|vari[áa]vel de ambiente|\.env\b'
+label = "env"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\b(cache|thumbnail|hls|transcode|s3|upload)\b'
+label = "mídia/cache"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\bnotifica[çc]'
+label = "notificação"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\btokens?\b (de|do|da)'
+label = "token"
+
+[[theme]]
+name = "estilo-de-codigo"
+description = "Estilo de código (exports, constantes, try/catch, nomes, convenções)"
+hint = "regras de código no AGENTS.md de cada repo / skill de convenções TS"
+
+[[theme.rules]]
+weight = 3.0
+pattern = '\bproibid'
+label = "proibido"
+
+[[theme.rules]]
+weight = 2.5
+pattern = 'export (de|const|interface|type|function)|import (do|direto|de domain)'
+label = "export/import"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\binterface[s]?\b|\btype[s]?\b de c[óo]digo'
+label = "interface/type"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\btypes?\b|\btipos?\b'
+label = "type/tipo"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\bm[ée]todos?\b|\bclasses?\b'
+label = "método/classe"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\btry ?catch|early return|\bif ?guard'
+label = "try-catch/early-return"
+
+[[theme.rules]]
+weight = 2.0
+pattern = 'constante|constant|hardcod'
+label = "constante/hardcode"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bomit\b|\bdestrutur'
+label = "destructuring/omit"
+
+[[theme.rules]]
+weight = 1.5
+pattern = 'sufixo|prefixo|nomenclatura|conven[çc][ãa]o|nome de (usu[áa]rio|arquivo|vari[áa]vel|classe|metodo|m[ée]todo)'
+label = "nomes/sufixos"
+
+[[theme.rules]]
+weight = 1.5
+pattern = 'switch case|tern[áa]rio|\bif mesmo\b'
+label = "switch/ternário"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\bestilo\b|idiom[áa]tico|padr[ãa]o de c[óo]digo|boas pr[áa]ticas'
+label = "estilo"
+
+[[theme]]
+name = "testes"
+description = "Testes (e2e vs mock, fixtures, organização de suite)"
+hint = "skills de teste (node-tests, django-tests), AGENTS.md de teste"
+
+[[theme.rules]]
+weight = 2.5
+pattern = '\bt?testes?\b'
+label = "teste"
+
+[[theme.rules]]
+weight = 2.5
+pattern = '\be2e\b'
+label = "e2e"
+
+[[theme.rules]]
+weight = 2.0
+pattern = 'sufixo|randomiza|usu[áa]rios? de teste|sint[ée]ticos'
+label = "usuários de teste"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bmock(?:s|ar|ando|ado|ado)?\b'
+label = "mock"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bfixtur'
+label = "fixture"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\bt\.(after|before)\b|promise\.resolve'
+label = "setup de teste"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bun[íi]tari'
+label = "teste unitário"
+
+[[theme.rules]]
+weight = 1.5
+pattern = 'cobertura|node:test|vitest|jest\b'
+label = "runner/cobertura"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\bsuites?\b|assertion|✖'
+label = "suite/assertion"
+
+[[theme.rules]]
+weight = 1.5
+pattern = 'levantando o app|sobe o app|sem mock'
+label = "teste real vs mock"
+
+[[theme]]
+name = "processo"
+description = "Processo (git, branches, conflitos, deploy)"
+hint = "AGENTS.md (git/deploy), skills de processo"
+
+[[theme.rules]]
+weight = 2.5
+pattern = 'cherry.?pick'
+label = "cherry-pick"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bconflitos?\b'
+label = "conflito de merge"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bbranch\b'
+label = "branch"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bdeploys?\b'
+label = "deploy"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\brebase|\bmerges?\b|\bstash\b'
+label = "rebase/merge/stash"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\bcommits?\b'
+label = "commit"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\bpush\b|\bpull request|\bprs?\b'
+label = "push/PR"
+
+[[theme]]
+name = "skills-e-agents-md"
+description = "Skills e AGENTS.md (regras ignoradas, docs faltando, prompts)"
+hint = "as próprias skills e AGENTS.md (regras não estão sendo seguidas)"
+
+[[theme.rules]]
+weight = 3.0
+pattern = '\bskills?\b'
+label = "skill"
+
+[[theme.rules]]
+weight = 3.0
+pattern = '\bagents?\.md\b|\bclaude\.md\b'
+label = "AGENTS.md/CLAUDE.md"
+
+[[theme.rules]]
+weight = 2.5
+pattern = '\bregras?\b'
+label = "regra"
+
+[[theme.rules]]
+weight = 2.5
+pattern = '\bignor(o|ou|ando|e)\b|n[ãa]o (leu|seguiu|respeitou|olhou|viu|obedeceu)'
+label = "ignorou"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bdocument|\bdocs/|\breadme\b'
+label = "documentação"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bprompts?\b'
+label = "prompt"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\blembra(r|)\b|\besquece|esqueceu'
+label = "lembrar/esquecer"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\bagentes?\b'
+label = "agente"
+
+[[theme]]
+name = "harness"
+description = "Harness (OpenCode/Claude Code, permissions, docker, agentes)"
+hint = "config do OpenCode (agentes, permissions, skills de harness)"
+
+[[theme.rules]]
+weight = 3.0
+pattern = '\bopencode\b|\bclaude code\b'
+label = "OpenCode/Claude"
+
+[[theme.rules]]
+weight = 2.5
+pattern = '\bpermissions?|permiss[ãa]o'
+label = "permission"
+
+[[theme.rules]]
+weight = 2.5
+pattern = '\bharness\b'
+label = "harness"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bplan mode|\bsubagent|\bworktree'
+label = "plan/subagent/worktree"
+
+[[theme.rules]]
+weight = 2.0
+pattern = '\bdocker|rootless|container'
+label = "docker"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\btokens?\b|\bcontexto\b'
+label = "tokens/contexto"
+
+[[theme.rules]]
+weight = 1.5
+pattern = '\btools?\b|ferramenta|tool ?calling'
+label = "tool/ferramenta"
+
+[[theme.rules]]
+weight = 1.0
+pattern = '\bsess[ãa]os?\b'
+label = "sessão"
+
+[noise]
+min_len = 15
+approvals = [
+'approve', 'aprovado', 'aprove', 'beleza', 'blz', 'boa', 'certo', 'combinado', 'concordo', 'confirmado', 'confirmo', 'continua', 'continue', 'correto', 'do it', 'done', 'executa', 'executar', 'faz', 'faz isso', 'fechado', 'fechou', 'go', 'isso', 'isso mesmo', 'legal', 'lgtm', 'manda', 'manda ver', 'massa', 'n', 'nada', 'nada mais', 'nao', 'next', 'no', 'nope', 'não', 'ok', 'ok ok', 'okok', 'otimo', 'perfeito', 'pode', 'pode sim', 'pronto', 'prossegue', 'prossiga', 'ready', 'roda', 'run', 's', 'segue', 'seguir', 'ship', 'show', 'sim', 'so isso', 'só isso', 'ta bom', 'testa', 'testar', 'top', 'tranquilo', 'tá', 'tá bom', 'vai', 'vai sim', 'ver', 'y', 'yeah', 'yep', 'yes', 'yup', 'ótimo', '👌', '👍'
+]
+
+patterns = [
+  '\(Recomendado\)',
+  'type your own answer',
+  '^\s*\d{1,2}\s*$',
+  '^\s*option\s*\d+\s*$',
+  '^\s*[\[\(]?\d[\]\)]?(\s*[.:)-]\s*)?$',
+  '^\s*https?://\S+\s*$',
+  '^\s*/[\w.\-]+(\s+[\w.\-]+)*\s*$',
+  '^\s*@?\w{1,20}\s*$',
+  '^thoroughness:',
+  '^explore the repository',
+  '^report only:',
+  '^do not make any changes'
+]

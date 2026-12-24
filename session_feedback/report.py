@@ -7,30 +7,20 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-from .lexicon import THEMES
+from .lexicon import Lexicon
 from .scope import Scope, display_name
 
-_THEME_LABELS = {
-    "arquitetura": "Arquitetura (camadas, fluxo entre serviços, responsabilidade)",
-    "local-de-arquivo": "Local de arquivo (onde criar/mover, pasta/diretório errado)",
-    "componentes": "Componentes (endpoints, schemas, eventos, infra, serviços)",
-    "estilo-de-codigo": "Estilo de código (exports, constantes, try/catch, nomes, convenções)",
-    "testes": "Testes (e2e vs mock, fixtures, organização de suite)",
-    "processo": "Processo (git, branches, conflitos, deploy)",
-    "skills-e-agents-md": "Skills e AGENTS.md (regras ignoradas, docs faltando, prompts)",
-    "harness": "Harness (OpenCode/Claude Code, permissions, docker, agentes)",
-}
+_THEME_LABELS: dict[str, str] = {}
+_THEME_HINTS: dict[str, str] = {}
 
-_THEME_HINTS = {
-    "arquitetura": "→ melhora em: AGENTS.md (arquitetura), docs de arquitetura, skills de design",
-    "local-de-arquivo": "→ melhora em: AGENTS.md (localização de artefatos), skills de estrutura",
-    "componentes": "→ melhora em: skills específicas de serviço, docs de contratos/eventos",
-    "estilo-de-codigo": "→ melhora em: regras de código no AGENTS.md de cada repo / skill de convenções TS",
-    "testes": "→ melhora em: skills de teste (node-tests, django-tests), AGENTS.md de teste",
-    "processo": "→ melhora em: AGENTS.md (git/deploy), skills de processo",
-    "skills-e-agents-md": "→ melhora em: as próprias skills e AGENTS.md (regras não estão sendo seguidas)",
-    "harness": "→ melhora em: config do OpenCode (agentes, permissions, skills de harness)",
-}
+
+def _register_theme_meta(lex: Lexicon) -> None:
+    """Descrições e hints dos temas vêm do léxico TOML, não daqui."""
+    _THEME_LABELS.clear()
+    _THEME_HINTS.clear()
+    for t in lex.themes:
+        _THEME_LABELS[t.name] = t.description or t.name
+        _THEME_HINTS[t.name] = f"→ melhora em: {t.hint}" if t.hint else ""
 
 
 def _fmt_date(ms: int) -> str:
@@ -61,7 +51,10 @@ def render_markdown(
     candidates: list[dict],
     scope: Scope,
     args: dict,
+    lex: Lexicon | None = None,
 ) -> str:
+    if lex is not None:
+        _register_theme_meta(lex)
     root_name = scope.root.name
     by_repo_msgs: Counter[str] = Counter(m["repo"] for m in msgs)
     by_repo_cands: Counter[str] = Counter(m["repo"] for m in candidates)
@@ -101,7 +94,8 @@ def render_markdown(
     lines.append("")
     lines.append("| # | Tema | Mensagens | Termos mais comuns |")
     lines.append("|---|------|-----------|--------------------|")
-    ranked = sorted(THEMES, key=lambda t: -by_theme_cands[t])
+    themes_order = [t.name for t in lex.themes] if lex else []
+    ranked = sorted(themes_order, key=lambda t: -by_theme_cands[t])
     for i, theme in enumerate(ranked, 1):
         terms = ", ".join(
             t for t, _ in theme_terms[theme].most_common(6)

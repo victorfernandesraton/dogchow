@@ -38,6 +38,7 @@ JOIN part p    ON p.message_id = m.id
 WHERE (s.directory = ? OR s.directory LIKE ?)
   AND json_extract(m.data, '$.role') = 'user'
   AND json_extract(p.data, '$.type') = 'text'
+  AND s.parent_id IS NULL
 ORDER BY m.time_created
 """
 

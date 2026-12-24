@@ -1,83 +1,157 @@
 # session-feedback
 
-Analisa as sessões de **OpenCode** (SQLite em `~/.local/share/opencode/opencode.db`)
-e **Claude Code** (JSONL em `~/.claude/projects/`) de um projeto, extrai as
-mensagens do usuário, filtra ruído (aprovações, respostas de multiple-choice)
-e ranqueia **reclamações e pedidos de mudança** por tema — para achar o que
-melhorar em skills, AGENTS.md, docs e configuração do harness.
+Mines your **OpenCode** (SQLite at `~/.local/share/opencode/opencode.db`) and
+**Claude Code** (JSONL at `~/.claude/projects/`) session history, extracts your
+own messages, filters noise (approvals, multiple-choice answers, agent
+boilerplate) and ranks **complaints and change requests by theme** — so you can
+find out what to improve in your skills, AGENTS.md, docs and harness config.
 
-Zero dependências: Python 3.12+ stdlib puro (sqlite3, json, tomllib, argparse).
+**No hardcoded classification**: all rules (themes, weights, complaint markers,
+noise) live in a TOML lexicon you can override, and a miner can **generate the
+lexicon from your own history**. Zero dependencies — Python 3.12+ stdlib only.
 
-## Instalação
+## Install
 
 ```bash
-# com uv (recomendado)
-uv tool install /caminho/para/session-feedback        # do caminho local
-uv tool install git+https://github.com/voce/session-feedback  # do git
+uv tool install /path/to/session-feedback            # from a local path
+uv tool install git+https://github.com/you/session-feedback  # from git
 
-# ou pipx
-pipx install /caminho/para/session-feedback
+# or pipx
+pipx install /path/to/session-feedback
 
-# ou sem instalar, de dentro do projeto
+# or without installing
 uv run session-feedback --help
 ```
 
-## Uso
+## Usage
 
 ```bash
-# análise completa do popapp, últimos 90 dias (defaults)
-session-feedback --root ~/git/popapp
+# full analysis of a project, last 90 days (defaults)
+session-feedback --root ~/git/myproject
 
-# opções
-session-feedback --root ~/git/popapp \
-  --since 90d \                        # janela: Nd / Nw / Nm / Ny / YYYY-MM-DD
-  --source both \                      # opencode | claude | both
-  --exclude app,metrics-hub \          # repos fora do escopo
-  --threshold 2 \                      # complaint_score mínimo p/ candidata
-  --min-len 15 \                       # tamanho mínimo de mensagem
-  --top 10 \                           # exemplos por tema no relatório
-  --out results/report.md \            # relatório Markdown
-  --json results/results.json          # JSON com todas as mensagens classificadas
+# options
+session-feedback --root ~/git/myproject \
+  --since 90d \                      # window: Nd / Nw / Nm / Ny / YYYY-MM-DD
+  --source both \                    # opencode | claude | both
+  --exclude app,metrics-hub \        # repos out of scope
+  --threshold 2 \                    # min complaint_score to be a candidate
+  --top 10 \                         # examples per theme in the report
+  --out results/report.md \          # Markdown report
+  --json results/results.json        # JSON with every classified message
+  --lexicon my-lexicon.toml          # extra lexicon layer (see below)
 ```
 
-## Temas
+Env vars: `OPENCODE_DB` (OpenCode SQLite path), `CLAUDE_PROJECTS` (Claude Code
+projects dir), `XDG_CONFIG_HOME` (user lexicon location).
 
-| Tema | O que pega |
-|---|---|
-| `arquitetura` | camadas, fluxo entre serviços, responsabilidade, contratos |
-| `local-de-arquivo` | "onde fica", pasta/diretório errado, mover/renomear |
-| `componentes` | endpoints, schemas, eventos, migrações, infra (Neo4j, compose…) |
-| `estilo-de-codigo` | exports, constantes, try/catch, nomes, convenções TS |
-| `testes` | e2e vs mock, fixtures, organização de suite |
-| `processo` | git, branches, conflitos, deploy |
-| `skills-e-agents-md` | skills, AGENTS.md/CLAUDE.md, regras ignoradas, docs faltando |
-| `harness` | OpenCode/Claude Code, permissions, docker, subagents, tokens |
+## Lexicon: no hardcoded rules
 
-## Saída
+All classification lives in TOML. Resolution order (later layers win):
 
-* `report.md` — resumo, ranking por tema (com termos mais comuns), exemplos
-  reais por tema (data, repo, sessão, quote), correções recorrentes
-  (score alto), breakdown por repositório e por mês.
-* `results.json` — todas as mensagens mantidas e as candidatas, com scores
-  por tema e termos casados. Útil para uma segunda passada (ex.: classificação
-  fina por LLM).
+1. **bundled** default shipped with the package (`session_feedback/lexicon.toml`)
+2. **user**: `~/.config/session-feedback/lexicon.toml`
+3. **project**: `<root>/.session-feedback.toml`
+4. **explicit**: `--lexicon <path>` (repeatable by chaining runs)
 
-## Como funciona
+Merge semantics between layers:
 
-1. **Escopo** — lê `repos.toml` da raiz (mais subdiretórios de 1º nível em
-   disco), exclui os repos pedidos; sessões em `.git/modules/<repo>` e
-   `worktrees/<repo>/*` são atribuídas ao submódulo correspondente.
-2. **Extração** — OpenCode: `session` + `message` + `part` (só `role=user`,
-   parts `type=text`), leitura read-only; Claude Code: linhas `type=user`
-   com `cwd` no escopo, ignorando `tool_result` e sidechains.
-3. **Ruído** — descarta "sim", "ok", "continue", números soltos, respostas
-   de multiple-choice (`(Recomendado)`), warmups.
-4. **Scoring** — léxico PT-BR/EN ponderado por tema; marcadores de
-   reclamação ("de novo", "eu já falei", "não era pra", "deveria"…)
-   somam o `complaint_score`.
+* `[[complaint]]` — rules **accumulate** (every layer counts);
+* `[[theme]]` — new themes are added; existing themes get new rules
+  **accumulated**, and `description`/`hint` overwritten when non-empty;
+* `[noise]` — `approvals`/`patterns` accumulate; `min_len` overrides.
 
-## Ajustar o léxico
+Start from the default and edit:
 
-As regras vivem em `session_feedback/lexicon.py` (`THEME_RULES` e
-`META_RULES`). Quando o relatório mostrar falsos positivos/negativos,
-ajuste pesos e padrões lá e rode de novo.
+```bash
+session-feedback init               # copies the bundled lexicon.toml to ./
+# edit lexicon.toml: add/remove rules per theme, weights, complaint markers…
+session-feedback --root ~/git/myproject --lexicon lexicon.toml
+```
+
+Lexicon format:
+
+```toml
+schema = 1
+
+[[complaint]]                       # complaint markers -> complaint_score
+weight = 4.0
+pattern = 'eu j[áa] falei'
+
+[[theme]]
+name = "testes"
+description = "Tests (e2e vs mock, fixtures, suite organization)"
+hint = "improves: test skills, AGENTS.md test sections"
+
+  [[theme.rules]]
+  weight = 2.5
+  pattern = '\bt?testes?\b'
+  label = "teste"
+
+[noise]                             # what gets discarded before scoring
+min_len = 15
+approvals = ["sim", "ok", "lgtm"]
+patterns = ['^\s*\d{1,2}\s*$', '\(Recomendado\)']
+```
+
+## Mining the lexicon from your own history
+
+Instead of hand-writing rules, let the tool derive them from your sessions:
+
+```bash
+session-feedback mine --root ~/git/myproject
+# writes results/lexicon.generated.toml
+
+# review it (delete what doesn't make sense), then use it:
+session-feedback --root ~/git/myproject --lexicon results/lexicon.generated.toml
+```
+
+How the miner works (no hardcoded classification):
+
+1. **Tokenizes** your kept messages (paths/URLs/numbers stripped), builds
+   document frequencies for 1–3-grams.
+2. **Per theme**: for messages already classified in that theme, finds terms
+   **over-represented vs. the global corpus** (lift ≥ `--min-lift`, support ≥
+   `--min-support`) and proposes theme rules weighted by lift.
+3. **Complaint markers**: terms over-represented in messages with high
+   `complaint_score` (≥ `--strong`) vs. the rest → new `[[complaint]]` rules.
+4. **Template detection**: long messages whose 3-grams repeat across many
+   sessions (agent prompt boilerplate with variable slots) are excluded from
+   mining and listed in the generated file for review.
+5. Already-covered terms (matching existing rules, complaint markers or noise)
+   are skipped, so the mined layer only **adds** what the base lexicon misses.
+
+Run `mine` again as history grows — it regenerates from the current sessions,
+so your lexicon keeps up to date. The generated file is a **review artifact**:
+nothing is applied automatically.
+
+Tuning flags: `--min-support 4`, `--min-lift 2.0`, `--strong 6.0`,
+`--max-per-theme 12`, `--max-complaint 12`, `--out …`.
+
+## Output
+
+* `report.md` — summary, theme ranking (with most common terms), real examples
+  per theme (date, repo, session, quote), high-score recurring corrections,
+  per-repo and per-month breakdown.
+* `results.json` — every kept message and candidate with theme scores and
+  matched terms, for further processing (e.g. LLM fine-classification).
+* `lexicon.generated.toml` — mined lexicon (after `mine`).
+
+## How it works
+
+1. **Scope** — reads `repos.toml` at the root (plus first-level dirs on disk),
+   excludes requested repos; sessions under `.git/modules/<repo>` and
+   `worktrees/<repo>/*` map to the submodule.
+2. **Extraction** — OpenCode: `session_v2` + `session_message` (current
+   schema, full history) with legacy `session`+`message`+`part` fallback,
+   deduped by message id; subagent sessions (`parent_id` set) are excluded.
+   Claude Code: `type=user` lines whose `cwd` is in scope, skipping
+   `tool_result` and sidechains.
+3. **Noise** — approvals ("ok", "lgtm"…), bare numbers, multiple-choice
+   answers (`(Recomendado)`), warmups; configurable via `[noise]`.
+4. **Scoring** — weighted theme rules + complaint markers from the lexicon.
+
+## Adjusting rules
+
+Rules live in TOML (see "Lexicon" above). When the report shows false
+positives/negatives, edit your lexicon layer — or run `mine` to let history
+propose the fixes.

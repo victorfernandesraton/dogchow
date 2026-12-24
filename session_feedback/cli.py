@@ -3,20 +3,27 @@
 from __future__ import annotations
 
 import argparse
-import json
+import os
 import re
 import sys
+from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from .claude import extract_claude
-from .lexicon import score_message
+from .lexicon import (
+    discover_lexicon_paths,
+    default_lexicon_path,
+    init_lexicon,
+    load_lexicon,
+)
+from .mine import mine_lexicon
 from .noise import is_noise
 from .opencode import extract_opencode
 from .report import render_markdown, write_json
 from .scope import normalize_directory, resolve_scope
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 
 def parse_since(value: str) -> tuple[int, str]:
@@ -42,7 +49,8 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="session-feedback",
         description="Analisa sessões do OpenCode e Claude Code e ranqueia reclamações "
-        "e pedidos de mudança do usuário por tema.",
+        "e pedidos de mudança do usuário por tema. Regras em TOML — veja "
+        "`session-feedback init` para gerar um léxico editável.",
     )
     p.add_argument("--root", type=Path, default=Path.cwd(),
                    help="raiz do projeto a analisar (default: cwd)")
@@ -54,8 +62,6 @@ def build_parser() -> argparse.ArgumentParser:
                    help="repos excluídos, separados por vírgula (default: app,metrics-hub)")
     p.add_argument("--threshold", type=float, default=2.0,
                    help="complaint_score mínimo para virar candidata (default: 2)")
-    p.add_argument("--min-len", type=int, default=15,
-                   help="tamanho mínimo de mensagem (default: 15)")
     p.add_argument("--top", type=int, default=10,
                    help="exemplos por tema no relatório (default: 10)")
     p.add_argument("--out", type=Path, default=Path("results/report.md"),
@@ -63,14 +69,120 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--json", type=Path, default=Path("results/results.json"),
                    help="caminho do JSON com todos os candidatos (default: results/results.json)")
     p.add_argument("--db", type=Path, default=None,
-                   help="caminho alternativo do DB do OpenCode")
+                   help="caminho do DB do OpenCode (default: $OPENCODE_DB ou "
+                        "~/.local/share/opencode/opencode.db)")
     p.add_argument("--claude-dir", type=Path, default=None,
-                   help="caminho alternativo de ~/.claude/projects")
+                   help="diretório de projetos do Claude Code (default: $CLAUDE_PROJECTS "
+                        "ou ~/.claude/projects)")
+    p.add_argument("--lexicon", type=Path, default=None,
+                   help="léxico TOML para estender/override (além dos defaults: pacote, "
+                        "~/.config/session-feedback/ e <root>/.session-feedback.toml)")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p
 
 
+def run_init(argv: list[str]) -> int:
+    """`session-feedback init [caminho]` — copia o léxico default para editar."""
+    p = argparse.ArgumentParser(prog="session-feedback init",
+                                description="Copia o lexicon.toml embutido para edição.")
+    p.add_argument("out", nargs="?", default="lexicon.toml",
+                   help="onde gravar (default: ./lexicon.toml)")
+    args = p.parse_args(argv)
+    out = Path(args.out)
+    if out.exists():
+        p.error(f"{out} já existe — remova antes.")
+    init_lexicon(out)
+    print(f"Léxico default copiado para {out.resolve()}\n"
+          f"Edite as regras e rode com --lexicon {out}")
+    return 0
+
+
+def run_mine(argv: list[str]) -> int:
+    """`session-feedback mine` — gera/atualiza léxico a partir do histórico."""
+    p = argparse.ArgumentParser(
+        prog="session-feedback mine",
+        description="Minera o histórico de sessões e gera um léxico TOML de revisão "
+        "(termos distintivos por tema + marcadores de reclamação, por lift).",
+    )
+    p.add_argument("--root", type=Path, default=Path.cwd(),
+                   help="raiz do projeto a analisar (default: cwd)")
+    p.add_argument("--since", type=str, default="90d",
+                   help="janela: '90d', '12w', '6m', '1y' ou YYYY-MM-DD (default: 90d)")
+    p.add_argument("--source", choices=["opencode", "claude", "both"], default="both")
+    p.add_argument("--exclude", type=str, default="app,metrics-hub")
+    p.add_argument("--threshold", type=float, default=2.0,
+                   help="complaint_score mínimo para virar candidata (default: 2)")
+    p.add_argument("--strong", type=float, default=6.0,
+                   help="score que define 'reclamação forte' p/ mineração de marcadores "
+                        "(default: 6)")
+    p.add_argument("--min-support", type=int, default=4,
+                   help="mínimo de mensagens com o termo (default: 4)")
+    p.add_argument("--min-lift", type=float, default=2.0,
+                   help="lift mínimo (freq. no grupo ÷ global) (default: 2)")
+    p.add_argument("--max-per-theme", type=int, default=12,
+                   help="máximo de termos por tema (default: 12)")
+    p.add_argument("--max-complaint", type=int, default=12,
+                   help="máximo de marcadores de reclamação (default: 12)")
+    p.add_argument("--out", type=Path, default=Path("results/lexicon.generated.toml"),
+                   help="saída do léxico minerado (default: results/lexicon.generated.toml)")
+    p.add_argument("--db", type=Path, default=None)
+    p.add_argument("--claude-dir", type=Path, default=None)
+    args = p.parse_args(argv)
+
+    cutoff_ms, since_desc = parse_since(args.since)
+    exclude = [e.strip() for e in args.exclude.split(",") if e.strip()]
+    scope = resolve_scope(args.root, exclude)
+    lex = load_lexicon(discover_lexicon_paths(args.root, None))
+
+    raw: list[dict] = []
+    db = args.db or Path(os.environ.get("OPENCODE_DB",
+                                        "~/.local/share/opencode/opencode.db")).expanduser()
+    raw.extend(extract_opencode(str(scope.root), cutoff_ms, db))
+    if args.source in ("claude", "both"):
+        cdir = args.claude_dir or (
+            Path(os.environ["CLAUDE_PROJECTS"]) if os.environ.get("CLAUDE_PROJECTS")
+            else Path("~/.claude/projects").expanduser()
+        )
+        raw.extend(extract_claude(str(scope.root), cutoff_ms, cdir))
+
+    kept: list[dict] = []
+    for m in raw:
+        repo = normalize_directory(m["directory"], scope)
+        if repo is None or is_noise(m["text"], lex):
+            continue
+        m["repo"] = repo
+        m.update(lex.score(m["text"]))
+        kept.append(m)
+
+    params = (f"--since {since_desc}, --min-support {args.min_support}, "
+              f"--min-lift {args.min_lift}, strong >= {args.strong}")
+    toml_text, summary = mine_lexicon(
+        kept, lex,
+        threshold=args.threshold, strong=args.strong,
+        min_support=args.min_support, min_lift=args.min_lift,
+        max_per_theme=args.max_per_theme, max_complaint=args.max_complaint,
+        params_desc=params,
+    )
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(toml_text, encoding="utf-8")
+
+    print(f"Mensagens mineradas: {len(kept)}")
+    print(f"Regras propostas: {sum(summary.values())}")
+    for name, count in sorted(summary.items(), key=lambda kv: -kv[1]):
+        print(f"  {name}: {count}")
+    print(f"\nLéxico minerado: {args.out.resolve()}")
+    print(f"Revise o arquivo e rode: session-feedback --root {args.root} "
+          f"--lexicon {args.out}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "init":
+        return run_init(argv[1:])
+    if argv and argv[0] == "mine":
+        return run_mine(argv[1:])
+
     args = build_parser().parse_args(argv)
     cutoff_ms, since_desc = parse_since(args.since)
     exclude = [e.strip() for e in args.exclude.split(",") if e.strip()]
@@ -79,12 +191,23 @@ def main(argv: list[str] | None = None) -> int:
 
     scope = resolve_scope(args.root, exclude)
 
+    # léxico: pacote → usuário → projeto → --lexicon
+    lex_paths = discover_lexicon_paths(args.root, args.lexicon)
+    lex = load_lexicon(lex_paths)
+
     # extração
     raw: list[dict] = []
     if "opencode" in sources:
-        raw.extend(extract_opencode(str(scope.root), cutoff_ms, args.db))
+        db = args.db or Path(os.environ.get("OPENCODE_DB",
+                                            "~/.local/share/opencode/opencode.db")
+                             ).expanduser()
+        raw.extend(extract_opencode(str(scope.root), cutoff_ms, db))
     if "claude" in sources:
-        raw.extend(extract_claude(str(scope.root), cutoff_ms, args.claude_dir))
+        cdir = args.claude_dir or (
+            Path(os.environ["CLAUDE_PROJECTS"]) if os.environ.get("CLAUDE_PROJECTS")
+            else Path("~/.claude/projects").expanduser()
+        )
+        raw.extend(extract_claude(str(scope.root), cutoff_ms, cdir))
 
     # normalização de escopo + filtro de ruído + scoring
     sessions: set[str] = set()
@@ -93,11 +216,11 @@ def main(argv: list[str] | None = None) -> int:
         repo = normalize_directory(m["directory"], scope)
         if repo is None:
             continue
-        if is_noise(m["text"], args.min_len):
+        if is_noise(m["text"], lex):
             continue
         m["repo"] = repo
         sessions.add(m["session_id"])
-        m.update(score_message(m["text"]))
+        m.update(lex.score(m["text"]))
         kept.append(m)
 
     candidates = [m for m in kept if m["complaint_score"] >= args.threshold]
@@ -111,6 +234,7 @@ def main(argv: list[str] | None = None) -> int:
         {"since_desc": since_desc, "sources": sources, "exclude": exclude,
          "threshold": args.threshold, "top": args.top,
          "n_sessions": len(sessions)},
+        lex=lex,
     )
     out.write_text(report, encoding="utf-8")
 
@@ -119,12 +243,12 @@ def main(argv: list[str] | None = None) -> int:
     write_json(json_path, kept, candidates)
 
     # resumo no stdout
+    print(f"Léxico: {' + '.join(str(p) for p in lex_paths)}")
     print(f"Sessões: {len(sessions)} | Mensagens mantidas: {len(kept)} | "
           f"Candidatas: {len(candidates)}")
     if candidates:
-        from collections import Counter
         themes = Counter(m["top_theme"] for m in candidates if m["top_theme"])
-        for theme, count in themes.most_common(5):
+        for theme, count in themes.most_common(8):
             print(f"  {theme}: {count}")
     print(f"\nRelatório: {out.resolve()}")
     print(f"JSON:      {json_path.resolve()}")
