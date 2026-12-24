@@ -130,6 +130,15 @@ def _add_analysis_args(p: argparse.ArgumentParser) -> None:
         help=_("excluded repos, comma-separated (default: app,metrics-hub)"),
     )
     p.add_argument(
+        "--workers",
+        type=int,
+        default=None,
+        help=_(
+            "workers do pool de scoring "
+            "(default: $CHOW_WORKERS ou automático; 1 = sem pool)",
+        ),
+    )
+    p.add_argument(
         "--full",
         action="store_true",
         help=_(

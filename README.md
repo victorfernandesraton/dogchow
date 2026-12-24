@@ -117,7 +117,11 @@ Tip: add `.chow/` to the root's `.gitignore` if you don't want the reports
 versioned.
 
 Env vars: `OPENCODE_DB` (OpenCode SQLite path), `CLAUDE_PROJECTS` (Claude Code
-projects dir), `XDG_CONFIG_HOME` (user lexicon location).
+projects dir), `XDG_CONFIG_HOME` (user lexicon location),
+`CHOW_WORKERS` (scoring pool workers; `1` disables the pool).
+
+Scoring pool: automatic (`min(4, cpu_count)`) on large corpora; override with
+`--workers N` or `CHOW_WORKERS=N`; `--workers 1` = inline scoring.
 
 ## Lexicon: no hardcoded rules
 

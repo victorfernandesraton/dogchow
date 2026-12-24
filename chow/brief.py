@@ -82,9 +82,25 @@ class ReportOptions:
     dossier_cap: int = 40
     top_per_theme: int = 6
     lex_paths: list[Path] | None = None  # para o pool de scoring
+    workers: int | None = None           # None = auto
 
 
 POOL_THRESHOLD = 800  # abaixo disso, scoring inline é mais rápido
+DEFAULT_MAX_WORKERS = 4
+
+
+def resolve_workers(flag: int | None = None) -> int:
+    """Workers do pool: flag > env CHOW_WORKERS > auto (min(4, cpu_count)).
+
+    <= 1 desliga o pool (scoring inline).
+    """
+    if flag:
+        return max(1, flag)
+    env = os.environ.get("CHOW_WORKERS")
+    if env and env.isdigit():
+        return max(1, int(env))
+    return DEFAULT_MAX_WORKERS if (os.cpu_count() or 2) > DEFAULT_MAX_WORKERS \
+        else (os.cpu_count() or 2)
 
 
 def _score_one(m: dict, lex) -> dict:
@@ -108,17 +124,18 @@ def _score_interactions(
     curated: list[dict],
     lex,
     lex_paths: list[Path] | None = None,
+    workers: int | None = None,
 ) -> list[dict]:
     """Score inline com o léxico (estatística, não julgamento).
 
     Corpus grande → shards em multiprocessing (cada worker carrega o
-    léxico uma vez); corpus pequeno → inline.
+    léxico uma vez; workers por flag/env/auto); corpus pequeno → inline.
     """
     if lex_paths and len(curated) >= POOL_THRESHOLD:
-        workers = min(4, os.cpu_count() or 2)
-        chunks = [curated[i::workers] for i in range(workers)]
+        n = resolve_workers(workers)
+        chunks = [curated[i::n] for i in range(n)]
         with Pool(
-            processes=workers,
+            processes=n,
             initializer=_init_pool,
             initargs=(lex_paths,),
         ) as pool:

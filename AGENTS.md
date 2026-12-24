@@ -51,6 +51,10 @@ de interações por sessão + taxonomia de julgamento). NÃO existem mais
 `results.json`, `lexicon.generated.toml`, `dossier.md` nem `brief.md` —
 se um agente citar esses arquivos, está desatualizado.
 
+Scoring pool: workers automáticos (`min(4, cpu_count)`); override por
+`--workers N` ou env `CHOW_WORKERS=N` (precedência flag > env > auto);
+`1` desliga o pool. Pool só dispara em corpus >= 800 interações.
+
 Colheita INCREMENTAL: `state.json` guarda o watermark da última colheita;
 por padrão só as SESSÕES ATIVAS desde então são re-extraídas e mescladas
 por id (fresh vence — interações crescem). `--full` re-extrai a janela
