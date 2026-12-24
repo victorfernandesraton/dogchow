@@ -23,7 +23,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
           enable-cache: true
 
-      - name: Install (runtime zero-dep + dev group: ruff, ty)
+      - name: "Install (runtime zero-dep + dev group: ruff, ty)"
         run: uv sync --group dev
 
       - name: Ruff check
