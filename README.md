@@ -4,15 +4,6 @@
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
-Mines your **OpenCode** (SQLite at `~/.local/share/opencode/opencode.db`) and
-**Claude Code** (JSONL at `~/.claude/projects/`) session history, extracts your
-own messages, filters noise (approvals, multiple-choice answers, agent
-boilerplate) and ranks **complaints and change requests by theme** — so you can
-find out what to improve in your skills, AGENTS.md, docs and harness config.
-
-**No hardcoded classification**: all rules (themes, weights, complaint markers,
-noise) live in a TOML lexicon you can override, and a miner can **generate the
-lexicon from your own history**. Zero dependencies — Python 3.12+ stdlib only.
 
 ## Install
 
@@ -47,7 +38,6 @@ chow --root ~/git/myproject \
   --threshold 2 \                    # min complaint_score to be a candidate
   --top 10 \                         # examples per theme in the report
   --out .chow/report.md \          # Markdown report (default: <root>/.chow/report.md)
-  --json .chow/results.json        # JSON with every classified message
   --lexicon my-lexicon.toml          # extra lexicon layer (see below)
 ```
 
@@ -63,9 +53,9 @@ chow upgrade --check    # show install method + current version only
 
 ### Evidence tables (csv/tsv)
 
-Every analysis also writes `.chow/candidates.csv` — the evidence table
+The evidence table (`chow evidence`) covers every interaction with a
 (columns: `id, date, repo, theme, score, terms, text`). Each candidate has a
-**stable 8-char id**, so agents (and `chow brief`) cite evidence by id instead
+**stable 8-char id**, so agents (and the report) cite evidence by id instead
 of quoting text.
 
 ```bash
@@ -76,12 +66,11 @@ chow evidence --theme testes --min-score 10 --limit 5
 chow evidence --out .chow/evidence.tsv --format tsv
 ```
 
-### Scoped brief
-
 ```bash
-chow brief --theme testes --repo popapi --stdout    # focused handoff (~small)
-chow brief --theme testes,estilo-de-codigo --stdout
-chow brief --min-score 10 --stdout                  # only the loudest complaints
+chow report --stdout                  # print the report instead of writing
+chow digest popbff --since 14d        # context onboarding for a new session
+chow evidence --repo popapi           # filterable evidence table (csv/tsv)
+chow clean                            # remove .chow/ artifacts
 ```
 
 ### Document the tool in the project (`chow init-agents`)
@@ -102,10 +91,10 @@ chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]
 chow clean [--dry-run]                         # remove .chow/ artifacts
 ```
 
-Full cycle with the mined lexicon:
+Full cycle:
 
 ```bash
-chow update                # or: chow mine -> review -> chow --lexicon …
+chow                       # one command: interactions.json + report.md
 chow clean                 # start over
 ```
 
@@ -122,7 +111,7 @@ The tool detects what kind of root it is analyzing and adapts the scope:
 
 The detected context is printed in the first line of the run, and the default
 output location is always the analyzed root's `.chow/` directory
-(`<root>/.chow/report.md`, `results.json`, `lexicon.generated.toml`).
+(`<root>/.chow/report.md` and `interactions.json`).
 Tip: add `.chow/` to the root's `.gitignore` if you don't want the reports
 versioned.
 
@@ -178,48 +167,14 @@ approvals = ["sim", "ok", "lgtm"]
 patterns = ['^\s*\d{1,2}\s*$', '\(Recomendado\)']
 ```
 
-## Mining the lexicon from your own history
-
-Instead of hand-writing rules, let the tool derive them from your sessions:
-
-```bash
-chow mine --root ~/git/myproject
-# writes <root>/.chow/lexicon.generated.toml
-
-# review it (delete what doesn't make sense), then use it:
-chow --root ~/git/myproject --lexicon .chow/lexicon.generated.toml
-```
-
-How the miner works (no hardcoded classification):
-
-1. **Tokenizes** your kept messages (paths/URLs/numbers stripped), builds
-   document frequencies for 1–3-grams.
-2. **Per theme**: for messages already classified in that theme, finds terms
-   **over-represented vs. the global corpus** (lift ≥ `--min-lift`, support ≥
-   `--min-support`) and proposes theme rules weighted by lift.
-3. **Complaint markers**: terms over-represented in messages with high
-   `complaint_score` (≥ `--strong`) vs. the rest → new `[[complaint]]` rules.
-4. **Template detection**: long messages whose 3-grams repeat across many
-   sessions (agent prompt boilerplate with variable slots) are excluded from
-   mining and listed in the generated file for review.
-5. Already-covered terms (matching existing rules, complaint markers or noise)
-   are skipped, so the mined layer only **adds** what the base lexicon misses.
-
-Run `mine` again as history grows — it regenerates from the current sessions,
-so your lexicon keeps up to date. The generated file is a **review artifact**:
-nothing is applied automatically.
-
-Tuning flags: `--min-support 4`, `--min-lift 2.0`, `--strong 6.0`,
-`--max-per-theme 12`, `--max-complaint 12`, `--out …`.
-
 ## Output
 
-* `report.md` — summary, theme ranking (with most common terms), real examples
-  per theme (date, repo, session, quote), high-score recurring corrections,
-  per-repo and per-month breakdown.
-* `results.json` — every kept message and candidate with theme scores and
-  matched terms, for further processing (e.g. LLM fine-classification).
-* `lexicon.generated.toml` — mined lexicon (after `mine`).
+* `report.md` — the single document: judgment task, taxonomy
+  (doc/agentic/harness/code/nothing), automatic recurring-pain statistics by
+  theme (with counts and evidence ids) and the interaction dossier
+  (user + agent reply + actions, grouped by session).
+* `interactions.json` — every interaction, including the marked-noisy ones,
+  for further processing (e.g. LLM fine-classification).
 
 ## How it works
 
@@ -231,15 +186,19 @@ Tuning flags: `--min-support 4`, `--min-lift 2.0`, `--strong 6.0`,
    deduped by message id; subagent sessions (`parent_id` set) are excluded.
    Claude Code: `type=user` lines whose `cwd` is in scope, skipping
    `tool_result` and sidechains.
-3. **Noise** — approvals ("ok", "lgtm"…), bare numbers, multiple-choice
-   answers (`(Recomendado)`), warmups; configurable via `[noise]`.
-4. **Scoring** — weighted theme rules + complaint markers from the lexicon.
+3. **Curation** — noise is MARKED (never dropped): "ok", "lgtm"…, bare
+   numbers, multiple-choice answers (`(Recomendado)`), warmups; configurable
+   via `[noise]`. Marked interactions stay in `interactions.json` and are
+   simply left out of the report.
+4. **Statistics** — the report embeds, automatically, the recurring-pain
+   ranking by theme (weighted theme rules + complaint markers from the
+   lexicon) — hints for your reading, never the judgment.
 
 ## Adjusting rules
 
 Rules live in TOML (see "Lexicon" above). When the report shows false
-positives/negatives, edit your lexicon layer — or run `mine` to let history
-propose the fixes.
+positives/negatives, edit your lexicon layer — the report's statistics are
+computed from it on every run.
 
 ## License
 

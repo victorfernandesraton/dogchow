@@ -36,7 +36,8 @@ chow/
 ├── lexicon.py      # carrega léxico TOML em camadas com merge; scoring
 ├── lexicon.toml    # léxico embutido (DEFAULTS do projeto — fonte da verdade)
 ├── lexicon       /locale/pt_BR/LC_MESSAGES/chow.{po,mo}  # gettext (msgids EN)
-├── report.py       # report.md + results.json + helpers de tema (dados do TOML)
+├── report.py       # helpers de tema + relatório da camada de estatísticas
+│                   # (ranking por tema — NÃO é o report.md default)
 ├── brief.py        # brief prescritivo (diretrizes com contagem/alvo/evidência)
 ├── evidence.py     # ids estáveis + candidatos.csv/tsv com filtros
 ├── agentsdoc.py    # bloco idempotente no AGENTS.md do projeto analisado
@@ -46,7 +47,9 @@ chow/
 Saída dos artefatos: **`<root>/.chow/`** do projeto analisado —
 `interactions.json` (dado) e `report.md` (documento único: estatísticas
 automáticas de dores recorrentes por tema + dossiê de interações por
-sessão + taxonomia de julgamento).
+sessão + taxonomia de julgamento). NÃO existem mais `results.json`,
+`lexicon.generated.toml`, `dossier.md` nem `brief.md` — se um agente
+citar esses arquivos, está desatualizado.
 
 ## Comandos essenciais
 
