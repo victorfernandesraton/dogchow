@@ -57,6 +57,27 @@ uv run chow --version
 uv run ruff check .                      # lint — obrigatório antes de commit
 uv run ruff format .                     # formatação
 uv run ty check .                        # type-check — obrigatório antes de commit
+```
+
+### requirements.txt (suporte a pip — REGENERAR sempre que deps mudarem)
+
+O runtime do chow é zero-dep, mas o projeto é instalável também por **pip**
+(`pip install .`, `pip install git+…`, `pip install -r requirements-dev.txt`).
+Os dois arquivos são gerados pelo **uv** e precisam acompanhar qualquer
+mudança de dependência — adicione/remova/atualize com `uv add --group dev …`
+ou `uv lock --upgrade` e rode:
+
+```bash
+uv export --format requirements-txt --no-hashes --no-dev --no-emit-project \
+    -o requirements.txt
+uv export --format requirements-txt --no-hashes --group dev --no-emit-project \
+    -o requirements-dev.txt
+```
+
+`requirements.txt` fica vazio de deps (prova do zero-dep); `requirements-dev.txt`
+traz ruff + ty para quem desenvolve com pip. **Commitar os dois junto** do
+commit que mexeu na dependência — sem isso, quem instala por pip fica com
+versão desalinhada do ferramental.
 uv run chow --root <projeto>             # análise completa
 uv tool install --reinstall --force ~/git/personal/dogchow   # propagar p/ global
 ```

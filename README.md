@@ -15,6 +15,9 @@ lexicon from your own history**. Zero dependencies — Python 3.12+ stdlib only.
 ## Install
 
 ```bash
+pip install /path/to/dogchow                # pip works too (zero runtime deps)
+pip install git+https://github.com/victorfernandesraton/dogchow.git
+pip install -r requirements-dev.txt         # dev tooling (ruff + ty) from a checkout
 uv tool install /path/to/dogchow            # from a local path
 uv tool install git+https://github.com/you/dogchow  # dist name: dogchow  # from git
 
