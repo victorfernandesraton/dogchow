@@ -11,9 +11,11 @@ import argparse
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tomllib
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -32,15 +34,18 @@ from .i18n import _, set_lang
 from .interactions import (
     curated,
     load_interactions,
+    load_state,
     mark_noise,
+    merge_interactions,
     write_interactions,
+    write_state,
 )
 from .lexicon import (
     discover_lexicon_paths,
     init_lexicon,
     load_lexicon,
 )
-from .opencode import extract_opencode
+from .opencode import _active_session_ids, _Scope, extract_opencode
 from .scope import (
     describe_context,
     git_toplevel,
@@ -48,7 +53,7 @@ from .scope import (
     resolve_scope,
 )
 
-ARTIFACTS = ("interactions.json", "report.md")
+ARTIFACTS = ("interactions.json", "report.md", "state.json")
 
 SUBCOMMANDS: dict[str, str] = {
     "report": "regenerate/print report.md (the single judgment document)",
@@ -123,6 +128,14 @@ def _add_analysis_args(p: argparse.ArgumentParser) -> None:
         type=str,
         default="app,metrics-hub",
         help=_("excluded repos, comma-separated (default: app,metrics-hub)"),
+    )
+    p.add_argument(
+        "--full",
+        action="store_true",
+        help=_(
+            "full harvest: ignore the incremental watermark and re-extract "
+            "the whole window (--since)",
+        ),
     )
     p.add_argument(
         "--lang",
@@ -211,8 +224,45 @@ def _interactions_path(root: Path) -> Path:
     return root / ".chow" / "interactions.json"
 
 
-def _curate(args, scope, lex, cutoff_ms: int, sources: list[str]) -> list[dict]:
-    raw = _extract_messages(args, scope, cutoff_ms, sources)
+@dataclass
+class CurateOptions:
+    """Parâmetros de uma colheita (janela, fontes, escopo incremental)."""
+
+    cutoff_ms: int
+    sources: list[str]
+    only_sessions: set[str] | None = None
+
+
+def _curate(
+    args,
+    scope,
+    lex,
+    opts: CurateOptions,
+) -> list[dict]:
+    cutoff_ms = opts.cutoff_ms
+    sources = opts.sources
+    only_sessions = opts.only_sessions
+    raw = []
+    if only_sessions is not None and "opencode" in sources:
+        db = (
+            args.db
+            or Path(
+                os.environ.get(
+                    "OPENCODE_DB",
+                    "~/.local/share/opencode/opencode.db",
+                ),
+            ).expanduser()
+        )
+        raw.extend(
+            extract_opencode(
+                str(scope.root),
+                cutoff_ms,
+                db,
+                only_sessions=only_sessions,
+            ),
+        )
+        sources = [src for src in sources if src != "opencode"]
+    raw.extend(_extract_messages(args, scope, cutoff_ms, sources))
     for m in raw:
         repo = normalize_directory(m["directory"], scope)
         m["repo"] = repo if repo is not None else "."
@@ -226,9 +276,35 @@ def run_curate(args) -> int:
     cutoff_ms, since_desc, _exclude, sources, scope, lex = _prepare(args)
     print(_("Context: {}").format(describe_context(scope)))
 
-    interactions = _curate(args, scope, lex, cutoff_ms, sources)
     out_dir = args.root / ".chow"
     out_dir.mkdir(parents=True, exist_ok=True)
+    state = load_state(args.root)
+    existing: list[dict] = []
+    incremental = (
+        not args.full
+        and state is not None
+        and _interactions_path(args.root).is_file()
+    )
+
+    if incremental:
+        existing, _meta = load_interactions(_interactions_path(args.root))
+        # delta: re-extrai as sessões ATIVAS desde a última colheita
+        # (interações antigas podem ter ganhado reply/actions)
+        active = _active_sessions(args, scope, sources, state)
+        opts = CurateOptions(cutoff_ms=0, sources=sources, only_sessions=active)
+        fresh = _curate(args, scope, lex, opts)
+        interactions, replaced = merge_interactions(existing, fresh)
+        mode_desc = _(
+            "incremental (active sessions: {n}, replaced: {r})",
+        ).format(
+            n=len(active),
+            r=replaced,
+        )
+    else:
+        c_opts = CurateOptions(cutoff_ms=cutoff_ms, sources=sources)
+        interactions = _curate(args, scope, lex, c_opts)
+        mode_desc = _("full (window: {w})").format(w=since_desc)
+
     write_interactions(
         _interactions_path(args.root),
         interactions,
@@ -238,11 +314,14 @@ def run_curate(args) -> int:
 
     curated_list = curated(interactions)
     report_path = out_dir / "report.md"
-    options = ReportOptions(
-        lang=args.lang,
-        title=f"{args.root.name} · {since_desc}",
+    window = (
+        f"{args.root.name} · {since_desc}"
+        if not incremental
+        else f"{args.root.name} · {mode_desc}"
     )
+    options = ReportOptions(lang=args.lang, title=window)
     write_report(curated_list, args.root, report_path, lex=lex, options=options)
+    write_state(args.root, int(datetime.now().astimezone().timestamp() * 1000))
 
     noisy = len(interactions) - len(curated_list)
     print(
@@ -256,6 +335,7 @@ def run_curate(args) -> int:
             sessions=len({m.get("session_id") for m in interactions}),
         ),
     )
+    print(_("Harvest mode: {mode}").format(mode=mode_desc))
     print()
     print(_("Report: {path}").format(path=report_path.resolve()))
     print(
@@ -264,6 +344,35 @@ def run_curate(args) -> int:
         ),
     )
     return 0
+
+
+def _active_sessions(args, scope, sources: list[str], state: dict) -> set[str]:
+    """Sessões do OpenCode com atividade >= última colheita
+    (vazio = só claude)."""
+    active: set[str] = set()
+    if "opencode" not in sources:
+        return active
+    db = (
+        args.db
+        or Path(
+            os.environ.get(
+                "OPENCODE_DB",
+                "~/.local/share/opencode/opencode.db",
+            ),
+        ).expanduser()
+    )
+    if not db.is_file():
+        return active
+    conn = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        probe = _Scope(
+            root=str(scope.root),
+            cutoff_ms=int(state["last_harvest_ms"]),
+        )
+        active = _active_session_ids(conn, probe)
+    finally:
+        conn.close()
+    return active
 
 
 # ------------------------------------------------------------------- dossier

@@ -53,12 +53,14 @@ class Theme:
     description: dict[str, str] = field(default_factory=dict)
     hint: dict[str, str] = field(default_factory=dict)
     rules: list[Rule] = field(default_factory=list)
+    gate: re.Pattern[str] | None = None
 
 
 @dataclass
 class NoiseConfig:
     approvals: set[str] = field(default_factory=set)
     patterns: list[re.Pattern[str]] = field(default_factory=list)
+    gate: re.Pattern[str] | None = None
     min_len: int = 15
 
 
@@ -74,21 +76,50 @@ class Lexicon:
     def __post_init__(self) -> None:
         self._by_name = {t.name: t for t in self.themes}
 
-    # ---------------- scoring ----------------
+    # ---------------- gates + scoring ----------------
+
+    def rebuild_gates(self) -> None:
+        """Compila uniões por tema/marcadores/ruído (pré-filtro de score).
+
+        search(união) casa sse algum pattern individual casa — semântica
+        exata preservada; as regras individuais só rodam nos acertos.
+        """
+        for theme in self.themes:
+            if theme.rules:
+                union = "|".join(
+                    f"(?:{r.pattern.pattern})" for r in theme.rules
+                )
+                theme.gate = re.compile(union, re.IGNORECASE)
+            else:
+                theme.gate = None
+        if self.complaint:
+            union = "|".join(f"(?:{r.pattern.pattern})" for r in self.complaint)
+            self._complaint_gate = re.compile(union, re.IGNORECASE)
+        else:
+            self._complaint_gate = None
+        if self.noise.patterns:
+            union = "|".join(f"(?:{p.pattern})" for p in self.noise.patterns)
+            self.noise.gate = re.compile(union, re.IGNORECASE)
+        else:
+            self.noise.gate = None
 
     def score(self, text: str) -> dict:
         theme_scores = {t.name: 0.0 for t in self.themes}
         matched: dict[str, list[str]] = {t.name: [] for t in self.themes}
         complaint = 0.0
         for theme in self.themes:
+            if theme.gate is not None and not theme.gate.search(text):
+                continue  # nenhum pattern deste tema casa neste texto
             for rule in theme.rules:
                 if rule.pattern.search(text):
                     theme_scores[theme.name] += rule.weight
                     if rule.label:
                         matched[theme.name].append(rule.label)
-        complaint = sum(
-            r.weight for r in self.complaint if r.pattern.search(text)
-        )
+        gate = self._complaint_gate
+        if gate is None or gate.search(text):
+            complaint = sum(
+                r.weight for r in self.complaint if r.pattern.search(text)
+            )
         top_theme = max(theme_scores, key=lambda t: theme_scores[t])
         if theme_scores[top_theme] == 0.0:
             top_theme = None
@@ -204,6 +235,7 @@ def load_lexicon(paths: list[Path]) -> Lexicon:
     lex = Lexicon(themes=[], complaint=[], noise=NoiseConfig())
     for path in paths:
         _load_layer(_read_toml(path), lex)
+    lex.rebuild_gates()
     return lex
 
 
