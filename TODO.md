@@ -11,8 +11,8 @@ agente com assinatura própria". Ordem por valor; marque ao concluir.
       `report.render_markdown` + `brief.render_brief` nos dois idiomas,
       `scope.normalize_directory` (superprojeto/submódulo/repo simples/fora).
       Sem rede, sem dependências.
-- [ ] **CI GitHub Actions** — rodar testes nas versões 3.12/3.13/3.14 + badge
-      no README.
+- [x] **CI GitHub Actions** — roda em toda tag `v*` (e manual): ruff check,
+      ruff format --check, ty e unittest nas versões 3.12/3.13/3.14, com badge.
 - [x] **Lint + type-check** — ruff + ty no grupo dev, zero avisos;
       falta só o CI rodá-los.
 - [ ] **`CHANGELOG.md`** — narrativa por release, à mão (as tags assinadas

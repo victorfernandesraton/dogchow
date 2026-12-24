@@ -1,5 +1,7 @@
 # chow — dogfooding your agent sessions
 
+[![CI](https://github.com/victorfernandesraton/dogchow/actions/workflows/ci.yml/badge.svg)](https://github.com/victorfernandesraton/dogchow/actions/workflows/ci.yml)
+
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 Mines your **OpenCode** (SQLite at `~/.local/share/opencode/opencode.db`) and
