@@ -79,6 +79,7 @@ class Lexicon:
     def score(self, text: str) -> dict:
         theme_scores = {t.name: 0.0 for t in self.themes}
         matched: dict[str, list[str]] = {t.name: [] for t in self.themes}
+        complaint = 0.0
         for theme in self.themes:
             for rule in theme.rules:
                 if rule.pattern.search(text):
