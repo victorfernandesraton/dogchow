@@ -27,6 +27,7 @@ FROM session_v2 s
 JOIN session_message m ON m.session_id = s.id
 WHERE (s.directory = ? OR s.directory LIKE ?)
   AND m.type = 'user'
+  AND m.time_created >= ?
   AND s.parent_id IS NULL
 ORDER BY m.time_created
 """
@@ -39,6 +40,7 @@ JOIN session_part p    ON p.message_id = m.id
 WHERE (s.directory = ? OR s.directory LIKE ?)
   AND m.type = 'assistant'
   AND p.type = 'text'
+  AND p.time_created >= ?
   AND s.parent_id IS NULL
 ORDER BY p.time_created
 """
@@ -51,6 +53,7 @@ JOIN session_part p    ON p.message_id = m.id
 WHERE (s.directory = ? OR s.directory LIKE ?)
   AND m.type = 'assistant'
   AND p.type = 'tool'
+  AND p.time_created >= ?
   AND s.parent_id IS NULL
 ORDER BY p.time_created
 """
@@ -63,6 +66,7 @@ JOIN part p    ON p.message_id = m.id
 WHERE (s.directory = ? OR s.directory LIKE ?)
   AND json_extract(m.data, '$.role') = 'assistant'
   AND json_extract(p.data, '$.type') = 'tool'
+  AND m.time_created >= ?
   AND s.parent_id IS NULL
 ORDER BY m.time_created
 """
@@ -76,6 +80,7 @@ JOIN part p    ON p.message_id = m.id
 WHERE (s.directory = ? OR s.directory LIKE ?)
   AND json_extract(m.data, '$.role') = 'user'
   AND json_extract(p.data, '$.type') = 'text'
+  AND m.time_created >= ?
   AND s.parent_id IS NULL
 ORDER BY m.time_created
 """
@@ -88,6 +93,7 @@ JOIN part p    ON p.message_id = m.id
 WHERE (s.directory = ? OR s.directory LIKE ?)
   AND json_extract(m.data, '$.role') = 'assistant'
   AND json_extract(p.data, '$.type') = 'text'
+  AND m.time_created >= ?
   AND s.parent_id IS NULL
 ORDER BY m.time_created
 """
@@ -173,11 +179,15 @@ def _shorten_reply(text: str, limit: int = REPLY_LIMIT) -> str:
     return t[:head] + " … " + t[-tail:]
 
 
-def _load_users_v2(conn: sqlite3.Connection, root: str) -> dict[str, dict]:
+def _load_users_v2(
+    conn: sqlite3.Connection,
+    root: str,
+    cutoff_ms: int,
+) -> dict[str, dict]:
     merged: dict[str, dict] = {}
     for sid, directory, title, mid, mts, data in conn.execute(
         QUERY_V2_USER,
-        (root, root + "/%"),
+        (root, root + "/%", cutoff_ms),
     ):
         text = _user_text(data)
         if text.strip() and mid not in merged:
@@ -189,10 +199,11 @@ def _load_users_legacy(
     conn: sqlite3.Connection,
     root: str,
     merged: dict[str, dict],
+    cutoff_ms: int,
 ) -> None:
     for sid, directory, title, mid, mts, data in conn.execute(
         QUERY_LEGACY_USER,
-        (root, root + "/%"),
+        (root, root + "/%", cutoff_ms),
     ):
         text = _user_text(data)
         if not text.strip() or mid in merged:
@@ -203,15 +214,19 @@ def _load_users_legacy(
 def _load_assistant_texts(
     conn: sqlite3.Connection,
     root: str,
+    cutoff_ms: int,
 ) -> dict[str, list]:
     asst: dict[str, list] = {}
-    for sid, ts, data in conn.execute(QUERY_V2_ASSISTANT, (root, root + "/%")):
+    for sid, ts, data in conn.execute(
+        QUERY_V2_ASSISTANT,
+        (root, root + "/%", cutoff_ms),
+    ):
         t = _user_text(data)  # mesmo formato {"type":"text","text":...}
         if t.strip():
             asst.setdefault(sid, []).append((ts, t))
     for sid, ts, data in conn.execute(
         QUERY_LEGACY_ASSISTANT,
-        (root, root + "/%"),
+        (root, root + "/%", cutoff_ms),
     ):
         t = _user_text(data)
         if t.strip():
@@ -223,13 +238,20 @@ def _load_actions(
     conn: sqlite3.Connection,
     root: str,
     base_dir: str,
+    cutoff_ms: int,
 ) -> dict[str, list]:
     tools: dict[str, list] = {}
-    for sid, ts, data in conn.execute(QUERY_V2_TOOLS, (root, root + "/%")):
+    for sid, ts, data in conn.execute(
+        QUERY_V2_TOOLS,
+        (root, root + "/%", cutoff_ms),
+    ):
         a = _action_from_tool(data, base_dir)
         if a:
             tools.setdefault(sid, []).append((ts, a))
-    for sid, ts, data in conn.execute(QUERY_LEGACY_TOOLS, (root, root + "/%")):
+    for sid, ts, data in conn.execute(
+        QUERY_LEGACY_TOOLS,
+        (root, root + "/%", cutoff_ms),
+    ):
         a = _action_from_tool(data, base_dir)
         if a:
             tools.setdefault(sid, []).append((ts, a))
@@ -283,11 +305,11 @@ def extract_opencode(
         return
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
-        merged = _load_users_v2(conn, root)
-        _load_users_legacy(conn, root, merged)
-        asst = _load_assistant_texts(conn, root)
+        merged = _load_users_v2(conn, root, cutoff_ms)
+        _load_users_legacy(conn, root, merged, cutoff_ms)
+        asst = _load_assistant_texts(conn, root, cutoff_ms)
         base_dir = root.rstrip("/") + "/"
-        tools = _load_actions(conn, root, base_dir)
+        tools = _load_actions(conn, root, base_dir, cutoff_ms)
 
         by_user_session: dict[str, list[dict]] = {}
         for rec in merged.values():
