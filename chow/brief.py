@@ -47,6 +47,7 @@ def render_brief(
     top_per_theme: int = 6,
     lang: str = "auto",
     report_text: str | None = None,
+    scope_desc: str | None = None,
 ) -> str:
     """Gera o texto do brief a partir do results.json (e do relatório embutido)."""
     code = set_lang(lang)
@@ -71,6 +72,9 @@ def render_brief(
           "Language: {lang}.").format(
             when=f"{datetime.now():%Y-%m-%d %H:%M}",
             name=root.name, root=root, lang=code))
+    if scope_desc:
+        L.append(_("Scope: {scope} (candidates filtered; other themes/repos "
+                   "were omitted from this brief).").format(scope=scope_desc))
     L.append("")
     L.append(_("> **How to use:** point your agent at this file "
                "(“Read `.chow/brief.md` and do the task”) or paste it "
@@ -107,7 +111,8 @@ def render_brief(
                "proposal in `.chow/proposal.md` containing:"))
     L.append(_("   - each numbered proposal: **rule**, **target** (file), "
                "**suggested wording**, and **evidence** (≥ 2 of the embedded "
-               "quotes, with date and repo)"))
+               "quotes, cited by **id** — the `[...]` code at the start of each "
+               "example — plus date and repo)"))
     L.append(_("   - change type: `doc` (direct commit to the base branch) or "
                "`code/skill` (own branch + PR, with deploy order if there are "
                "cross-service contracts)"))
@@ -140,7 +145,7 @@ def render_brief(
         L.append(f"### {theme_title(theme)}")
         L.append("")
         for m in examples:
-            L.append(f"- ({m['date']} · {m['repo']} · "
+            L.append(f"- [{m.get('id', '')}] ({m['date']} · {m['repo']} · "
                      f"{_('score')} {m['complaint_score']}) “{_quote(m['text'])}”")
         L.append("")
 
@@ -150,8 +155,9 @@ def render_brief(
         L.append(report_text.rstrip())
         L.append("")
 
-    L.append(_("Optional references in the same folder: `results.json` (every "
-               "classified message, if you need full message text), "
+    L.append(_("Optional references in the same folder: `candidates.csv` "
+               "(evidence table with ids), `results.json` (every classified "
+               "message, if you need full message text), "
                "`lexicon.generated.toml` (mined lexicon rules)."))
     L.append("")
     L.append(_("When done, summarize in ≤ 10 lines: how many proposals, which "

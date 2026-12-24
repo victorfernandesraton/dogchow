@@ -1,6 +1,6 @@
 [project]
 name = "dogchow"
-version = "0.5.0"
+version = "0.6.0"
 description = "Analisa sessões do OpenCode e Claude Code e ranqueia reclamações e pedidos de mudança do usuário por tema (arquitetura, local de arquivo, componentes, skills/AGENTS.md, harness)."
 readme = "README.md"
 requires-python = ">=3.12"

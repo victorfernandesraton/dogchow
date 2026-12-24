@@ -15,6 +15,7 @@ from pathlib import Path
 
 from . import __version__
 from .brief import render_brief
+from .agentsdoc import inject as inject_agents_doc, render_snippet
 from .claude import extract_claude
 from .lexicon import (
     default_lexicon_path,
@@ -23,12 +24,14 @@ from .lexicon import (
     load_lexicon,
 )
 from .mine import mine_lexicon
+from .i18n import set_lang
+from .evidence import filter_candidates, make_id, render as render_evidence, write_candidates
 from .noise import is_noise
 from .opencode import extract_opencode
 from .report import render_markdown, write_json
 from .scope import describe_context, git_toplevel, normalize_directory, resolve_scope
 
-ARTIFACTS = ("report.md", "results.json", "lexicon.generated.toml", "brief.md")
+ARTIFACTS = ("report.md", "results.json", "candidates.csv", "lexicon.generated.toml", "brief.md")
 
 
 def parse_since(value: str) -> tuple[int, str]:
@@ -116,6 +119,7 @@ def _score_messages(raw: list[dict], scope, lex, min_len: int = 15) -> tuple[lis
         m["repo"] = repo
         sessions.add(m["session_id"])
         m.update(lex.score(m["text"]))
+        m["id"] = make_id(m)
         kept.append(m)
     return kept, sessions
 
@@ -138,6 +142,7 @@ def _render_and_write(args, scope, lex, kept, sessions, since_desc, exclude, sou
     json_path = args.json
     json_path.parent.mkdir(parents=True, exist_ok=True)
     write_json(json_path, kept, candidates)
+    write_candidates(out.parent / "candidates.csv", candidates)
 
     print(f"Sessões: {len(sessions)} | Mensagens mantidas: {len(kept)} | "
           f"Candidatas: {len(candidates)}")
@@ -289,6 +294,12 @@ def run_brief(argv: list[str]) -> int:
                    help="saída (default: <root>/.chow/brief.md; '-' imprime no stdout)")
     p.add_argument("--top", type=int, default=6,
                    help="exemplos por tema no brief (default: 6)")
+    p.add_argument("--theme", type=str, default=None,
+                   help="escopo: só candidatas desses temas (vírgula-separado)")
+    p.add_argument("--repo", type=str, default=None,
+                   help="escopo: só candidatas desses repos (vírgula-separado)")
+    p.add_argument("--min-score", type=float, default=0.0,
+                   help="escopo: só candidatas com score >= N")
     p.add_argument("--stdout", action="store_true",
                    help="imprime o brief no stdout em vez de gravar arquivo")
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto",
@@ -303,9 +314,22 @@ def run_brief(argv: list[str]) -> int:
     lex = load_lexicon(discover_lexicon_paths(root, None))
     report = src.parent / "report.md"
     data = json.loads(src.read_text(encoding="utf-8"))
+    data["candidates"] = filter_candidates(
+        data.get("candidates", []), theme=args.theme, repo=args.repo,
+        min_score=args.min_score)
     report_text = report.read_text(encoding="utf-8") if report.is_file() else None
-    text = render_brief(data, root, lex=lex, top_per_theme=args.top,
-                        lang=args.lang, report_text=report_text)
+    if args.theme or args.repo or args.min_score:
+        scope_desc = []
+        if args.theme: scope_desc.append(f"theme={args.theme}")
+        if args.repo: scope_desc.append(f"repo={args.repo}")
+        if args.min_score: scope_desc.append(f"min-score={args.min_score}")
+        report_text = None  # relatório integral não vale para escopo reduzido
+        text = render_brief(
+            data, root, lex=lex, top_per_theme=args.top, lang=args.lang,
+            scope_desc=", ".join(scope_desc))
+    else:
+        text = render_brief(data, root, lex=lex, top_per_theme=args.top,
+                            lang=args.lang, report_text=report_text)
     to_stdout = args.stdout or args.out == Path("-")
     if to_stdout:
         sys.stdout.write(text)
@@ -314,6 +338,75 @@ def run_brief(argv: list[str]) -> int:
     out.write_text(text, encoding="utf-8")
     print(f"Brief gerado: {out.resolve()}")
     print("Passe ao agente: 'Leia .chow/brief.md e execute a tarefa.'")
+    return 0
+
+
+def run_evidence(argv: list[str]) -> int:
+    """`chow evidence` — tabela de evidências filtrável (csv/tsv)."""
+    p = argparse.ArgumentParser(
+        prog="chow evidence",
+        description="Tabela de evidências (candidates) filtrável por tema, repo e "
+        "score — cite evidências pelo `id`.",
+    )
+    p.add_argument("--root", type=Path, default=None)
+    p.add_argument("--json", type=Path, default=None,
+                   help="results.json de entrada (default: <root>/.chow/results.json)")
+    p.add_argument("--format", choices=["csv", "tsv"], default="csv")
+    p.add_argument("--theme", type=str, default=None,
+                   help="só candidatas desses temas (vírgula-separado)")
+    p.add_argument("--repo", type=str, default=None,
+                   help="só candidatas desses repos (vírgula-separado)")
+    p.add_argument("--min-score", type=float, default=0.0)
+    p.add_argument("--limit", type=int, default=0,
+                   help="máximo de linhas (0 = todas)")
+    p.add_argument("--out", type=Path, default=None,
+                   help="grava no arquivo em vez do stdout")
+    args = p.parse_args(argv)
+    root = _resolve_root(args.root)
+    src = args.json or (root / ".chow" / "results.json")
+    if not src.is_file():
+        p.error(f"{src} não existe — rode 'chow update' (ou 'chow') primeiro.")
+    data = json.loads(src.read_text(encoding="utf-8"))
+    cands = filter_candidates(
+        data.get("candidates", []), theme=args.theme, repo=args.repo,
+        min_score=args.min_score)
+    cands.sort(key=lambda m: (-m.get("complaint_score", 0), m.get("date", ""), m.get("id", "")))
+    if args.limit:
+        cands = cands[:args.limit]
+    text = render_evidence(cands, fmt=args.format)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(text, encoding="utf-8")
+        print(f"{len(cands)} evidências em {args.out.resolve()}")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+def run_agents_doc(argv: list[str]) -> int:
+    """`chow init-agents` — documenta o chow no AGENTS.md do projeto."""
+    p = argparse.ArgumentParser(
+        prog="chow init-agents",
+        description="Insere/atualiza (idempotente, entre marcadores) um bloco "
+        "documentando o chow no AGENTS.md do projeto.",
+    )
+    p.add_argument("--root", type=Path, default=None)
+    p.add_argument("--file", type=Path, default=None,
+                   help="arquivo-alvo (default: <root>/AGENTS.md)")
+    p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
+    p.add_argument("--dry-run", action="store_true",
+                   help="mostra o bloco sem gravar")
+    args = p.parse_args(argv)
+    set_lang(args.lang)
+    root = _resolve_root(args.root)
+    target = args.file or (root / "AGENTS.md")
+    if args.dry_run:
+        print(render_snippet(root), end="")
+        print(f"[dry-run] alvo: {target}")
+        return 0
+    created, _ = inject_agents_doc(root, target)
+    print(f"{'criado' if created else 'atualizado'}: {target.resolve()}")
+    print("Bloco entre <!-- chow:start --> e <!-- chow:end --> (idempotente).")
     return 0
 
 
@@ -444,6 +537,10 @@ def main(argv: list[str] | None = None) -> int:
         return run_clean(argv[1:])
     if argv and argv[0] == "brief":
         return run_brief(argv[1:])
+    if argv and argv[0] == "evidence":
+        return run_evidence(argv[1:])
+    if argv and argv[0] == "init-agents":
+        return run_agents_doc(argv[1:])
     if argv and argv[0] == "upgrade":
         return run_upgrade(argv[1:])
 

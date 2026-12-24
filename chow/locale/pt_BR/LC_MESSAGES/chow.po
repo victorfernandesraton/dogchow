@@ -1,0 +1,36 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Scope: {scope} (candidates filtered; other themes/repos were omitted from this brief)."
+msgstr "Escopo: {scope} (candidatas filtradas; os outros temas/repos foram omitidos deste brief)."
+
+msgid "   - each numbered proposal: **rule**, **target** (file), **suggested wording**, and **evidence** (≥ 2 of the embedded quotes, cited by **id** — the `[...]` code at the start of each example — plus date and repo)"
+msgstr "   - cada proposta numerada: **regra**, **alvo** (arquivo), **redação sugerida** e **evidência** (≥ 2 das citações embutidas, citadas por **id** — o código `[...]` no começo de cada exemplo — além de data e repo)"
+
+msgid "Optional references in the same folder: `candidates.csv` (evidence table with ids), `results.json` (every classified message, if you need full message text), `lexicon.generated.toml` (mined lexicon rules)."
+msgstr "Referências opcionais na mesma pasta: `candidates.csv` (tabela de evidências com ids), `results.json` (todas as mensagens classificadas, se precisar do texto integral), `lexicon.generated.toml` (regras do léxico minerado)."
+
+msgid "## chow — agent-session feedback (dogfooding)"
+msgstr "## chow — feedback das sessões de agente (dogfooding)"
+
+msgid "`chow` mines this project's agent sessions (OpenCode/Claude Code) for the user's complaints and change requests, ranks them by theme and turns them into improvement proposals."
+msgstr "O `chow` minera as sessões de agente deste projeto (OpenCode/Claude Code) atrás das reclamações e pedidos de mudança do usuário, ranqueia por tema e transforma em propostas de melhoria."
+
+msgid "- Artifacts in `.chow/`: `report.md` (summary), `results.json` (classified messages), `candidates.csv` (evidence table with stable ids), `brief.md` (self-contained handoff prompt), `lexicon.generated.toml` (mined lexicon)."
+msgstr "- Artefatos em `.chow/`: `report.md` (resumo), `results.json` (mensagens classificadas), `candidates.csv` (tabela de evidências com ids estáveis), `brief.md` (prompt de handoff autocontido), `lexicon.generated.toml` (léxico minerado)."
+
+msgid "- `chow update` — refresh everything from history (mine lexicon + report + brief)."
+msgstr "- `chow update` — atualiza tudo a partir do histórico (mineração + relatório + brief)."
+
+msgid "- `chow brief [--theme T] [--repo R] --stdout` — scoped handoff prompt (example: `chow brief --theme testes --repo popapi --stdout`)."
+msgstr "- `chow brief [--theme T] [--repo R] --stdout` — prompt de handoff escopado (exemplo: `chow brief --theme testes --repo popapi --stdout`)."
+
+msgid "- `chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]` — filterable evidence table (cite evidence by `id`)."
+msgstr "- `chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]` — tabela de evidências filtrável (cite evidências pelo `id`)."
+
+msgid "- `chow clean` — remove the `.chow/` artifacts."
+msgstr "- `chow clean` — remove os artefatos de `.chow/`."
+
+msgid "Before proposing changes to skills/AGENTS.md/docs, run `chow update` and follow `.chow/brief.md`. Cite evidence by id — every proposal needs ≥ 2 ids from `.chow/candidates.csv`."
+msgstr "Antes de propor mudanças em skills/AGENTS.md/docs, rode `chow update` e siga o `.chow/brief.md`. Cite evidências por id — toda proposta precisa de ≥ 2 ids do `.chow/candidates.csv`."

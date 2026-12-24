@@ -87,6 +87,38 @@ themes is a matter of editing `description`/`hint` in the lexicon. Translations
 live in `chow/locale/<locale>/LC_MESSAGES/chow.po` — compile with
 `msgfmt chow.po -o chow.mo`.
 
+### Evidence tables (csv/tsv)
+
+Every analysis also writes `.chow/candidates.csv` — the evidence table
+(columns: `id, date, repo, theme, score, terms, text`). Each candidate has a
+**stable 8-char id**, so agents (and `chow brief`) cite evidence by id instead
+of quoting text.
+
+```bash
+chow evidence                                   # csv to stdout (all candidates)
+chow evidence --format tsv                      # tab-separated
+chow evidence --theme testes --repo popapi      # scoped
+chow evidence --theme testes --min-score 10 --limit 5
+chow evidence --out .chow/evidence.tsv --format tsv
+```
+
+### Scoped brief
+
+```bash
+chow brief --theme testes --repo popapi --stdout    # focused handoff (~small)
+chow brief --theme testes,estilo-de-codigo --stdout
+chow brief --min-score 10 --stdout                  # only the loudest complaints
+```
+
+### Document the tool in the project (`chow init-agents`)
+
+```bash
+chow init-agents            # injects an idempotent block (between
+chow init-agents --lang en  #   <!-- chow:start --> / <!-- chow:end --> markers)
+chow init-agents --dry-run  #   into <root>/AGENTS.md so every agent in the repo
+                            #   knows the tool, the artifacts and the commands
+```
+
 ### Helper commands
 
 ```bash

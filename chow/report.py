@@ -127,8 +127,8 @@ def render_markdown(
             repo = display_name(m["repo"], scope)
             title = m["session_title"] or m["session_id"]
             lines.append(
-                f"- **{repo}** · {_fmt_date(m['time_ms'])} · sessão “{title}” · "
-                f"reclamação {m['complaint_score']}"
+                f"- [{m.get('id', '')}] **{repo}** · {_fmt_date(m['time_ms'])} · "
+                f"sessão “{title}” · reclamação {m['complaint_score']}"
             )
             lines.append(f"  > “{_quote(m['text'])}”")
         lines.append("")
@@ -142,7 +142,7 @@ def render_markdown(
         lines.append("")
         for m in strong:
             repo = display_name(m["repo"], scope)
-            lines.append(f"- **{repo}** · {_fmt_date(m['time_ms'])}")
+            lines.append(f"- [{m.get('id', '')}] **{repo}** · {_fmt_date(m['time_ms'])}")
             lines.append(f"  > “{_quote(m['text'], 300)}”")
         lines.append("")
 
@@ -173,6 +173,7 @@ def render_markdown(
 def write_json(path: Path, msgs: list[dict], candidates: list[dict]) -> None:
     def slim(m: dict) -> dict:
         return {
+            "id": m.get("id", ""),
             "source": m["source"],
             "date": _fmt_date(m["time_ms"]),
             "repo": m["repo"],
