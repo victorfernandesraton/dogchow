@@ -13,72 +13,37 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-from .i18n import _
+from .i18n import _, current_lang
 from .lexicon import Lexicon
 from .scope import Scope, display_name
 
-# nomes de exibição dos temas embutidos (gettext); o slug do léxico é
-# identificador (usado em --theme e nas chaves do results.json) e não muda
-DEFAULT_THEME_NAME = {
-    "arquitetura": "architecture",
-    "local-de-arquivo": "file location",
-    "componentes": "components",
-    "estilo-de-codigo": "code style",
-    "testes": "tests",
-    "processo": "process",
-    "skills-e-agents-md": "skills & AGENTS.md",
-    "harness": "harness",
-}
-
-# descrições/hints default dos temas embutidos (traduzíveis via gettext)
-DEFAULT_THEME_DESC = {
-    "arquitetura": "Architecture (layers, service flow, ownership)",
-    "local-de-arquivo": "File location (where to create/move, wrong folder/directory)",
-    "componentes": "Components (endpoints, schemas, events, infra, services)",
-    "estilo-de-codigo": "Code style (exports, constants, try/catch, naming, conventions)",
-    "testes": "Tests (e2e vs mock, fixtures, suite organization)",
-    "processo": "Process (git, branches, conflicts, deploy)",
-    "skills-e-agents-md": "Skills and AGENTS.md (ignored rules, missing docs, prompts)",
-    "harness": "Harness (OpenCode/Claude Code, permissions, docker, agents)",
-}
-
-DEFAULT_THEME_HINT = {
-    "arquitetura": "AGENTS.md (architecture), architecture docs, design skills",
-    "local-de-arquivo": "AGENTS.md (artifact locations), structure skills",
-    "componentes": "service-specific skills, contract/event docs",
-    "estilo-de-codigo": "code rules in each repo's AGENTS.md / TS conventions skill",
-    "testes": "test skills (node-tests, django-tests), AGENTS.md test section",
-    "processo": "AGENTS.md (git/deploy), process skills",
-    "skills-e-agents-md": "the skills and AGENTS.md themselves (rules not being followed)",
-    "harness": "OpenCode config (agents, permissions, harness skills)",
-}
+def _pick(meta: dict[str, str]) -> str:
+    """Texto do idioma atual: dado do TOML é EN; PT sai do catálogo gettext."""
+    lang = current_lang()
+    value = meta.get(lang) or meta.get("en") or ""
+    if lang == "pt" and value:
+        return _(value)
+    return value
 
 
 def theme_name(theme: str, lex: Lexicon | None = None) -> str:
-    """Nome de exibição do tema: _(DEFAULT_THEME_NAME[slug]) ou o próprio slug."""
-    if theme in DEFAULT_THEME_NAME:
-        return _(DEFAULT_THEME_NAME[theme])
-    return theme
+    """Nome de exibição do tema — do TOML (display), nunca do código."""
+    t = lex.theme(theme) if lex else None
+    return _pick(t.display) if (t and t.display) else theme
 
 
 def theme_title(theme: str, lex: Lexicon | None = None) -> str:
-    """Nome de exibição + descrição do tema (ambos localizáveis)."""
+    """Nome de exibição + descrição do tema — ambos do TOML."""
     t = lex.theme(theme) if lex else None
     name = theme_name(theme, lex)
-    if t and t.description:
-        return f"{name} — {t.description}"
-    default = DEFAULT_THEME_DESC.get(theme)
-    return f"{name} — {_(default)}" if default else name
+    desc = _pick(t.description) if t else ""
+    return f"{name} — {desc}" if desc else name
 
 
 def theme_hint(theme: str, lex: Lexicon | None = None) -> str:
     t = lex.theme(theme) if lex else None
-    if t and t.hint:
-        return _("→ improves: {hint}").format(hint=t.hint)
-    default = DEFAULT_THEME_HINT.get(theme)
-    if default:
-        return _("→ improves: {hint}").format(hint=_(default))
-    return ""
+    hint = _pick(t.hint) if t else ""
+    return _("→ improves: {hint}").format(hint=hint) if hint else ""
 
 
 def _fmt_date(ms: int) -> str:

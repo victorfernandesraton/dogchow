@@ -47,8 +47,10 @@ class Rule:
 @dataclass
 class Theme:
     name: str
-    description: str = ""
-    hint: str = ""
+    # metadados bilíngues (lang -> texto); vêm 100% do TOML, nada no código
+    display: dict[str, str] = field(default_factory=dict)
+    description: dict[str, str] = field(default_factory=dict)
+    hint: dict[str, str] = field(default_factory=dict)
     rules: list[Rule] = field(default_factory=list)
 
 
@@ -163,10 +165,16 @@ def _load_layer(data: dict, lex: Lexicon) -> None:
             lex._by_name[name] = theme
         else:
             theme = existing
-        if t.get("description"):
-            theme.description = t["description"]
-        if t.get("hint"):
-            theme.hint = t["hint"]
+        def _lang_dict(value) -> dict[str, str]:
+            # string → aplica nos dois idiomas; tabela {pt=..., en=...} → por idioma
+            if isinstance(value, dict):
+                return {str(k): str(v) for k, v in value.items() if v}
+            if isinstance(value, str) and value:
+                return {"en": value}  # configs são EN; PT vem do gettext
+            return {}
+        theme.display.update(_lang_dict(t.get("display")))
+        theme.description.update(_lang_dict(t.get("description")))
+        theme.hint.update(_lang_dict(t.get("hint")))
         for r in t.get("rules", []):
             theme.rules.append(
                 Rule(

@@ -19,6 +19,7 @@ from pathlib import Path
 LOCALE_DIR = Path(__file__).resolve().parent / "locale"
 _DOMAIN = "chow"
 _translation: gettext.NullTranslations | gettext.GNUTranslations | None = None
+_current = "en"
 
 
 def _detect() -> str:
@@ -50,10 +51,17 @@ def set_lang(lang: str | None = "auto") -> str:
     """Instala a tradução para o idioma pedido; retorna o código resolvido."""
     global _translation
     code = resolve_lang(lang)
+    global _current
+    _current = "pt" if code.startswith("pt") else "en"
     _translation = gettext.translation(
         _DOMAIN, localedir=str(LOCALE_DIR), languages=[code], fallback=True
     )
     return code
+
+
+def current_lang() -> str:
+    """Idioma curto atual ("pt" | "en") — para metadados bilíngues do TOML."""
+    return _current
 
 
 def _(msgid: str) -> str:

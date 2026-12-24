@@ -115,9 +115,10 @@ weight = 1.0
 pattern = '\bmudar|\btrocar\b'
 
 [[theme]]
-name = "arquitetura"
-description = ""
-hint = ""
+name = "architecture"
+display = "architecture"
+description = "Architecture (layers, service flow, ownership)"
+hint = "AGENTS.md (architecture), architecture docs, design skills"
 
 [[theme.rules]]
 weight = 3.0
@@ -194,10 +195,21 @@ weight = 1.5
 pattern = '\bdomain\b|\binfra\b|\bcore\b|\brotas?\b'
 label = "code layer (domain/infra)"
 
+  [[theme.rules]]
+  weight = 2.0
+  pattern = '\\blayers?\\b|\\bboundar(y|ies)\\b|\\bcoupl(ing|ed)\\b|\\bmonolith\\b'
+  label = "layer/boundary"
+
+  [[theme.rules]]
+  weight = 2.0
+  pattern = '\\\\bowners?\\\\b|\\\\bseparation of\\\\b'
+  label = "owner/separation"
+
 [[theme]]
-name = "local-de-arquivo"
-description = ""
-hint = ""
+name = "file-location"
+display = "file location"
+description = "File location (where to create/move, wrong folder/directory)"
+hint = "AGENTS.md (artifact locations), structure skills"
 
 [[theme.rules]]
 weight = 3.0
@@ -244,10 +256,21 @@ weight = 1.0
 pattern = '\bestrutura de pasta'
 label = "folder structure"
 
+  [[theme.rules]]
+  weight = 3.0
+  pattern = 'wrong (folder|directory|place)|where (does|is) .*(live|go)'
+  label = "where it belongs"
+
+  [[theme.rules]]
+  weight = 2.0
+  pattern = 'move (it|this) to|should (live|be in)'
+  label = "move to"
+
 [[theme]]
-name = "componentes"
-description = ""
-hint = ""
+name = "components"
+display = "components"
+description = "Components (endpoints, schemas, events, infra, services)"
+hint = "service-specific skills, contract/event docs"
 
 [[theme.rules]]
 weight = 2.0
@@ -319,10 +342,16 @@ weight = 1.0
 pattern = '\btokens?\b (de|do|da)'
 label = "token"
 
+  [[theme.rules]]
+  weight = 1.5
+  pattern = '\\benv vars?\\b'
+  label = "env vars"
+
 [[theme]]
-name = "estilo-de-codigo"
-description = ""
-hint = ""
+name = "code-style"
+display = "code style"
+description = "Code style (exports, constants, try/catch, naming, conventions)"
+hint = "code rules in each repo's AGENTS.md / TS conventions skill"
 
 [[theme.rules]]
 weight = 3.0
@@ -379,10 +408,21 @@ weight = 1.0
 pattern = '\bestilo\b|idiom[áa]tico|padr[ãa]o de c[óo]digo|boas pr[áa]ticas'
 label = "style"
 
+  [[theme.rules]]
+  weight = 2.5
+  pattern = '\\bexport const\\b|\\bprivate method'
+  label = "export const/private"
+
+  [[theme.rules]]
+  weight = 1.5
+  pattern = '\\bnaming\\b|\\bconventions?\\b'
+  label = "naming/convention"
+
 [[theme]]
-name = "testes"
-description = ""
-hint = ""
+name = "tests"
+display = "tests"
+description = "Tests (e2e vs mock, fixtures, suite organization)"
+hint = "test skills (node-tests, django-tests), AGENTS.md test section"
 
 [[theme.rules]]
 weight = 2.5
@@ -434,10 +474,16 @@ weight = 1.5
 pattern = 'levantando o app|sobe o app|sem mock'
 label = "real app vs mock"
 
+  [[theme.rules]]
+  weight = 2.5
+  pattern = '\\btests?\\b|\\bunit tests?\\b'
+  label = "test"
+
 [[theme]]
-name = "processo"
-description = ""
-hint = ""
+name = "process"
+display = "process"
+description = "Process (git, branches, conflicts, deploy)"
+hint = "AGENTS.md (git/deploy), process skills"
 
 [[theme.rules]]
 weight = 2.5
@@ -474,10 +520,16 @@ weight = 1.0
 pattern = '\bpush\b|\bpull request|\bprs?\b'
 label = "push/PR"
 
+  [[theme.rules]]
+  weight = 2.0
+  pattern = 'force.?push|\\brelease\\b|deploy order'
+  label = "force-push/release"
+
 [[theme]]
-name = "skills-e-agents-md"
-description = ""
-hint = ""
+name = "docs"
+display = "docs"
+description = "Docs and agent rules (AGENTS.md, skills, instructions)"
+hint = "the AGENTS.md/skills/docs themselves (rules not being followed)"
 
 [[theme.rules]]
 weight = 3.0
@@ -519,10 +571,16 @@ weight = 1.0
 pattern = '\bagentes?\b'
 label = "agent"
 
+  [[theme.rules]]
+  weight = 2.0
+  pattern = '\\bdocs?\\b|\\binstructions?\\b|\\bchecklists?\\b'
+  label = "docs/instructions"
+
 [[theme]]
 name = "harness"
-description = ""
-hint = ""
+display = "harness"
+description = "Harness (OpenCode/Claude Code, permissions, docker, agents)"
+hint = "OpenCode config (agents, permissions, harness skills)"
 
 [[theme.rules]]
 weight = 3.0
@@ -564,10 +622,68 @@ weight = 1.0
 pattern = '\bsess[ãa]os?\b'
 label = "session"
 
+
+  [[theme.rules]]
+  weight = 1.5
+  pattern = '\\bcontext\\b|\\bplugin\\b'
+  label = "context/plugin"
+
+[[theme]]
+name = "tool"
+display = "tool"
+description = "Tooling (linters, CI, scripts, generators, dependencies)"
+hint = "tooling skills, AGENTS.md (scripts/CI)"
+
+  [[theme.rules]]
+  weight = 3.0
+  pattern = '\\bsonarqube\\b|\\bhusky\\b|\\bpre.?commit\\b|\\bci\\b|\\bpipeline\\b'
+  label = "sonar/ci"
+
+  [[theme.rules]]
+  weight = 2.5
+  pattern = '\\bgenerator|\\bscaffold|\\bboilerplate|\\bgerador'
+  label = "generator"
+
+  [[theme.rules]]
+  weight = 2.0
+  pattern = '\\blinters?\\b|\\bformatters?\\b|\\blint\\b|linter err'
+  label = "lint"
+
+  [[theme.rules]]
+  weight = 2.0
+  pattern = '\\bdependências|\\bdependencies\\b|atualizar depend|bump de vers'
+  label = "deps"
+
+  [[theme.rules]]
+  weight = 1.5
+  pattern = '\\bscripts?\\b|\\bnpm (script|run)\\b'
+  label = "scripts"
+
+
+[[complaint]]
+weight = 4.0
+pattern = '\\bi (already )?(said|told|asked)\\b|\\btold you\\b'
+
+[[complaint]]
+weight = 4.0
+pattern = '\\b(stupid|idiot|damn it|shit|wtf)\\b'
+
+[[complaint]]
+weight = 3.0
+pattern = 'you were (supposed|meant) to|stop (doing|creating|adding)|not what i (asked|wanted)'
+
+[[complaint]]
+weight = 2.5
+pattern = '\\bwrong\\b|\\bbroken\\b|\\bagain\\b\\.?'
+
+[[complaint]]
+weight = 2.0
+pattern = '\\bshould (have|be)\\b|\\bwhy did you\\b'
+
 [noise]
 min_len = 15
 approvals = [
-'approve', 'aprovado', 'aprove', 'beleza', 'blz', 'boa', 'certo', 'combinado', 'concordo', 'confirmado', 'confirmo', 'continua', 'continue', 'correto', 'do it', 'done', 'executa', 'executar', 'faz', 'faz isso', 'fechado', 'fechou', 'go', 'isso', 'isso mesmo', 'legal', 'lgtm', 'manda', 'manda ver', 'massa', 'n', 'nada', 'nada mais', 'nao', 'next', 'no', 'nope', 'não', 'ok', 'ok ok', 'okok', 'otimo', 'perfeito', 'pode', 'pode sim', 'pronto', 'prossegue', 'prossiga', 'ready', 'roda', 'run', 's', 'segue', 'seguir', 'ship', 'show', 'sim', 'so isso', 'só isso', 'ta bom', 'testa', 'testar', 'top', 'tranquilo', 'tá', 'tá bom', 'vai', 'vai sim', 'ver', 'y', 'yeah', 'yep', 'yes', 'yup', 'ótimo', '👌', '👍'
+'approve', 'aprovado', 'aprove', 'beleza', 'blz', 'boa', 'certo', 'combinado', 'concordo', 'confirmado', 'confirmo', 'continua', 'continue', 'correto', 'do it', 'done', 'executa', 'executar', 'faz', 'faz isso', 'fechado', 'fechou', 'go', 'isso', 'isso mesmo', 'legal', 'lgtm', 'manda', 'manda ver', 'massa', 'n', 'nada', 'nada mais', 'nao', 'next', 'no', 'nope', 'não', 'ok', 'ok ok', 'okok', 'otimo', 'perfeito', 'pode', 'pode sim', 'pronto', 'prossegue', 'prossiga', 'ready', 'roda', 'run', 's', 'segue', 'seguir', 'ship', 'show', 'sim', 'so isso', 'só isso', 'ta bom', 'testa', 'testar', 'top', 'tranquilo', 'tá', 'tá bom', 'vai', 'vai sim', 'ver', 'that is all', 'that is it', 'carry on', 'go ahead', 'sounds good', 'sure', 'perfect', 'nice', 'true', 'ótimo', '👌', '👍'
 ]
 
 patterns = [

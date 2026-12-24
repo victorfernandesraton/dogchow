@@ -85,8 +85,9 @@ chow brief --lang pt     # force pt-BR
 chow brief --lang en     # force English
 ```
 
-Theme descriptions come from your lexicon TOML (data, not UI), so localizing
-themes is a matter of editing `description`/`hint` in the lexicon. Translations
+Theme slugs and metadata (display/description/hint) are **English-only in
+configs** — language-neutral data. Portuguese output comes from the gettext
+catalog; a custom theme shows its slug until you add its metadata. Translations
 live in `chow/locale/<locale>/LC_MESSAGES/chow.po` — compile with
 `msgfmt chow.po -o chow.mo`.
 
