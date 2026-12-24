@@ -1,6 +1,21 @@
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8"
 
+msgid "    - a final section: “rules that already exist and are being ignored”"
+msgstr "   - uma seção final: “regras que já existem e estão sendo ignoradas”"
+
+msgid "    - about tests → test skills (e.g. `.agents/skills/`, `.claude/skills/`) and/or the test section of the AGENTS.md"
+msgstr "   - sobre testes → skills de teste (ex.: `.agents/skills/`, `.claude/skills/`) e/ou seção de teste do AGENTS.md"
+
+msgid "    - about the harness itself (tooling, permissions, agents, plan/subagents) → harness config (e.g. `opencode.jsonc`) and harness skills"
+msgstr "   - sobre o próprio harness (ferramentas, permissions, agentes, plano/subagentes) → config do harness (ex.: `opencode.jsonc`) e skills de harness"
+
+msgid "    - applies to the whole project → the root `AGENTS.md`"
+msgstr "   - vale para o projeto inteiro → `AGENTS.md` da raiz"
+
+msgid "    - specific to one service → that submodule's `AGENTS.md` (each example below carries its repo and date)"
+msgstr "   - específica de um serviço → `AGENTS.md` do submódulo correspondente (cada exemplo abaixo traz repo e data)"
+
 msgid "   - a final section: “rules that already exist and are being ignored”"
 msgstr "   - a final section: “rules that already exist and are being ignored”"
 
@@ -14,7 +29,7 @@ msgid "   - applies to the whole project → the root `AGENTS.md`"
 msgstr "   - applies to the whole project → the root `AGENTS.md`"
 
 msgid "   - change type: `doc` (direct commit to the base branch) or `code/skill` (own branch + PR, with deploy order if there are cross-service contracts)"
-msgstr "   - change type: `doc` (direct commit to the base branch) or `code/skill` (own branch + PR, with deploy order if there are cross-service contracts)"
+msgstr "   - tipo de mudança: `doc` (commit direto na branch base) ou `código/skill` (branch própria + PR, com ordem de deploy se houver contratos entre serviços)"
 
 msgid "   - each numbered proposal: **rule**, **target** (file), **suggested wording**, and **evidence** (≥ 2 of the embedded quotes, cited by **id** — the `[...]` code at the start of each example — plus date and repo)"
 msgstr "   - cada proposta numerada: **regra**, **alvo** (arquivo), **redação sugerida** e **evidência** (≥ 2 das citações embutidas, citadas por **id** — o código `[...]` no começo de cada exemplo — além de data e repo)"
@@ -26,7 +41,7 @@ msgid "# Agent-session feedback analysis"
 msgstr "# Análise de feedback das sessões de agente"
 
 msgid "# chow handoff — turning agent-session feedback into permanent improvements"
-msgstr "# chow handoff — turning agent-session feedback into permanent improvements"
+msgstr "# handoff chow — transformando feedback de sessões de agente em melhorias permanentes"
 
 msgid "## Appendix: full analysis report"
 msgstr "## Apêndice: relatório completo da análise"
@@ -35,10 +50,10 @@ msgid "## By repository"
 msgstr "## Por repositório"
 
 msgid "## Context: representative examples"
-msgstr "## Context: representative examples"
+msgstr "## Contexto: exemplos representativos"
 
 msgid "## Context: theme ranking"
-msgstr "## Context: theme ranking"
+msgstr "## Contexto: ranking de temas"
 
 msgid "## Monthly trend (candidates)"
 msgstr "## Tendência por mês (candidatas)"
@@ -59,7 +74,7 @@ msgid "## Theme detail"
 msgstr "## Detalhe por tema"
 
 msgid "## Your task"
-msgstr "## Your task"
+msgstr "## Sua tarefa"
 
 msgid "## chow — agent-session feedback (dogfooding)"
 msgstr "## chow — feedback das sessões de agente (dogfooding)"
@@ -107,22 +122,22 @@ msgid "- {n} sessions considered"
 msgstr "- {n} sessões consideradas"
 
 msgid "1. **Derive rules, not one-off fixes**: a complaint that appears 2+ times (on different dates or repos) is a missing rule — or an existing rule being ignored. Isolated case → note it, don't propose."
-msgstr "1. **Derive rules, not one-off fixes**: a complaint that appears 2+ times (on different dates or repos) is a missing rule — or an existing rule being ignored. Isolated case → note it, don't propose."
+msgstr "1. **Deduza regras, não correções pontuais**: reclamação que aparece 2+ vezes (em datas ou repos diferentes) é uma regra que falta — ou uma regra existente sendo ignorada. Caso isolado → anote, não proponha."
 
 msgid "2. **Choose the right target for each rule**:"
-msgstr "2. **Choose the right target for each rule**:"
+msgstr "2. **Escolha o alvo certo para cada regra**:"
 
 msgid "3. **Before writing, read the current target files** (existing AGENTS.md, skills) to respect their format and avoid duplicating rules that already exist — if the rule exists and was ignored, the problem is placement/emphasis; say so."
-msgstr "3. **Before writing, read the current target files** (existing AGENTS.md, skills) to respect their format and avoid duplicating rules that already exist — if the rule exists and was ignored, the problem is placement/emphasis; say so."
+msgstr "3. **Antes de escrever, leia os arquivos-alvo atuais** (AGENTS.md existentes, skills) para respeitar o formato e não duplicar regra que já existe — se a regra existe e foi ignorada, o problema é de posicionamento/ênfase; diga isso."
 
 msgid "4. **Do NOT edit code, skills or AGENTS.md directly.** Produce a proposal in `.chow/proposal.md` containing:"
-msgstr "4. **Do NOT edit code, skills or AGENTS.md directly.** Produce a proposal in `.chow/proposal.md` containing:"
+msgstr "4. **NÃO edite código, skills ou AGENTS.md diretamente.** Produza uma proposta em `.chow/proposta.md` contendo:"
 
 msgid "5. **Do not invent**: every proposal must be backed by the embedded evidence. If the data doesn't support a generalization, state what cannot be concluded."
-msgstr "5. **Do not invent**: every proposal must be backed by the embedded evidence. If the data doesn't support a generalization, state what cannot be concluded."
+msgstr "5. **Não invente**: toda proposta precisa se apoiar nas evidências embutidas. Se os dados não sustentam uma generalização, declare o que não dá para concluir."
 
 msgid "> **How to use:** point your agent at this file (“Read `.chow/brief.md` and do the task”) or paste it directly into the prompt. Everything the agent needs is embedded below."
-msgstr "> **How to use:** point your agent at this file (“Read `.chow/brief.md` and do the task”) or paste it directly into the prompt. Everything the agent needs is embedded below."
+msgstr "> **Como usar:** aponte o agente para este arquivo (“Leia `.chow/brief.md` e execute a tarefa”) ou cole-o direto no prompt. Tudo que o agente precisa está embutido abaixo."
 
 msgid "AGENTS.md (architecture), architecture docs, design skills"
 msgstr "AGENTS.md (arquitetura), docs de arquitetura, skills de design"
@@ -191,7 +206,7 @@ msgid "Generate .chow/brief.md — a ready-made prompt for the harness to turn t
 msgstr "Generate .chow/brief.md — a ready-made prompt for the harness to turn the feedback into improvements (skills, AGENTS.md, docs, harness config)."
 
 msgid "Generated by `chow` on {when} for project `{name}` (`{root}`). Language: {lang}."
-msgstr "Generated by `chow` on {when} for project `{name}` (`{root}`). Language: {lang}."
+msgstr "Gerado pelo `chow` em {when} para o projeto `{name}` (`{root}`). Idioma: {lang}."
 
 msgid "Generated on {when} by `chow`."
 msgstr "Gerado em {when} pelo `chow`."
@@ -290,10 +305,10 @@ msgid "Update manually: uv tool upgrade dogchow | pipx upgrade dogchow"
 msgstr "Atualize manualmente: uv tool upgrade dogchow | pipx upgrade dogchow"
 
 msgid "When done, summarize in ≤ 10 lines: how many proposals, which target files, and the 3 highest-impact changes."
-msgstr "When done, summarize in ≤ 10 lines: how many proposals, which target files, and the 3 highest-impact changes."
+msgstr "Ao terminar, resuma em ≤ 10 linhas: quantas propostas, quais arquivos-alvo e as 3 mudanças de maior impacto."
 
 msgid "You are the agent responsible for converting real user feedback (complaints and change requests recorded in previous agent sessions) into **permanent improvements** for this project. **{n} candidates** were classified by theme — the full analysis is embedded below (theme ranking, representative examples and the complete report)."
-msgstr "You are the agent responsible for converting real user feedback (complaints and change requests recorded in previous agent sessions) into **permanent improvements** for this project. **{n} candidates** were classified by theme — the full analysis is embedded below (theme ranking, representative examples and the complete report)."
+msgstr "Você é o agente responsável por converter o feedback real do usuário (reclamações e pedidos de mudança registrados em sessões anteriores de agente) em **melhorias permanentes** para este projeto. **{n} candidatas** foram classificadas por tema — a análise completa está embutida abaixo (ranking de temas, exemplos representativos e o relatório integral)."
 
 msgid "[dry-run] would remove"
 msgstr "[dry-run] removeria"
@@ -313,6 +328,9 @@ msgstr "O `chow` minera as sessões de agente deste projeto (OpenCode/Claude Cod
 msgid "already exists — remove it first."
 msgstr "já existe — remova antes."
 
+msgid "architecture"
+msgstr "arquitetura"
+
 msgid "brief language (default: auto = system locale)"
 msgstr "idioma do brief (default: auto = locale do sistema)"
 
@@ -322,11 +340,17 @@ msgstr "caminho do JSON com todas as mensagens classificadas (default: <root>/.c
 msgid "code rules in each repo's AGENTS.md / TS conventions skill"
 msgstr "regras de código no AGENTS.md de cada repo / skill de convenções TS"
 
+msgid "code style"
+msgstr "estilo de código"
+
 msgid "commands:"
 msgstr "comandos:"
 
 msgid "complaint"
 msgstr "complaint"
+
+msgid "components"
+msgstr "componentes"
 
 msgid "created"
 msgstr "created"
@@ -346,8 +370,14 @@ msgstr "exemplos por tema no relatório (default: 10)"
 msgid "excluded repos, comma-separated (default: app,metrics-hub)"
 msgstr "repos excluídos, separados por vírgula (default: app,metrics-hub)"
 
+msgid "file location"
+msgstr "local de arquivo"
+
 msgid "first."
 msgstr "primeiro."
+
+msgid "harness"
+msgstr "harness"
 
 msgid "input results.json (default: <root>/.chow/results.json)"
 msgstr "results.json de entrada (default: <root>/.chow/results.json)"
@@ -380,7 +410,7 @@ msgid "minimum messages containing the term (default: 4)"
 msgstr "mínimo de mensagens com o termo (default: 4)"
 
 msgid "no theme"
-msgstr "no theme"
+msgstr "sem tema"
 
 msgid "only candidates of these repos (comma-separated)"
 msgstr "só candidatas desses repos (vírgula-separado)"
@@ -406,6 +436,9 @@ msgstr "repo simples (sem submódulos)"
 msgid "print the brief to stdout instead of writing a file"
 msgstr "imprime o brief no stdout em vez de gravar arquivo"
 
+msgid "process"
+msgstr "processo"
+
 msgid "project root (default: git toplevel of cwd)"
 msgstr "raiz do projeto (default: toplevel do git do cwd)"
 
@@ -425,7 +458,7 @@ msgid "scope: only candidates with score >= N"
 msgstr "escopo: só candidatas com score >= N"
 
 msgid "score"
-msgstr "score"
+msgstr "reclamação"
 
 msgid "score that defines a 'strong complaint' for marker mining (default: 6)"
 msgstr "score que define 'reclamação forte' p/ mineração de marcadores (default: 6)"
@@ -441,6 +474,9 @@ msgstr "fontes de sessão (default: both)"
 
 msgid "show the block without writing"
 msgstr "mostra o bloco sem gravar"
+
+msgid "skills & AGENTS.md"
+msgstr "skills e AGENTS.md"
 
 msgid "subcommand to run (see list above); omitting it runs the full analysis"
 msgstr "subcomando a rodar (veja lista acima); omitir roda a análise completa"
@@ -462,6 +498,9 @@ msgstr "arquivo-alvo (default: <root>/AGENTS.md)"
 
 msgid "test skills (node-tests, django-tests), AGENTS.md test section"
 msgstr "skills de teste (node-tests, django-tests), seção de teste do AGENTS.md"
+
+msgid "tests"
+msgstr "testes"
 
 msgid "the skills and AGENTS.md themselves (rules not being followed)"
 msgstr "as próprias skills e AGENTS.md (regras não estão sendo seguidas)"

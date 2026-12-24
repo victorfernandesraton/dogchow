@@ -19,6 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .i18n import _, resolve_lang, set_lang
+from .report import theme_title
 
 
 def _quote(text: str, limit: int = 220) -> str:
@@ -59,10 +60,6 @@ def render_brief(
             by_theme[m["top_theme"]].append(m)
     total = len(candidates)
     no_theme = total - sum(len(v) for v in by_theme.values())
-
-    def theme_title(name: str) -> str:
-        t = lex.theme(name) if lex else None
-        return f"{name} — {t.description}" if (t and t.description) else name
 
     L = []
     L.append(_("# chow handoff — turning agent-session feedback into permanent improvements"))
@@ -130,7 +127,7 @@ def render_brief(
     for theme in ranked:
         repos = Counter(m["repo"] for m in by_theme[theme]).most_common(3)
         L.append(
-            f"| {theme_title(theme)} | {len(by_theme[theme])} | "
+            f"| {theme_title(theme, lex)} | {len(by_theme[theme])} | "
             + ", ".join(f"{r} ({n})" for r, n in repos) + " |")
     L.append(f"| {_('no theme')} | {no_theme} | — |")
     L.append("")
@@ -142,7 +139,7 @@ def render_brief(
         examples = _dedupe(msgs)[:top_per_theme]
         if not examples:
             continue
-        L.append(f"### {theme_title(theme)}")
+        L.append(f"### {theme_title(theme, lex)}")
         L.append("")
         for m in examples:
             L.append(f"- [{m.get('id', '')}] ({m['date']} · {m['repo']} · "

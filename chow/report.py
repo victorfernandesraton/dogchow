@@ -16,6 +16,19 @@ from .i18n import _
 from .lexicon import Lexicon
 from .scope import Scope, display_name
 
+# nomes de exibição dos temas embutidos (gettext); o slug do léxico é
+# identificador (usado em --theme e nas chaves do results.json) e não muda
+DEFAULT_THEME_NAME = {
+    "arquitetura": "architecture",
+    "local-de-arquivo": "file location",
+    "componentes": "components",
+    "estilo-de-codigo": "code style",
+    "testes": "tests",
+    "processo": "process",
+    "skills-e-agents-md": "skills & AGENTS.md",
+    "harness": "harness",
+}
+
 # descrições/hints default dos temas embutidos (traduzíveis via gettext)
 DEFAULT_THEME_DESC = {
     "arquitetura": "Architecture (layers, service flow, ownership)",
@@ -40,13 +53,21 @@ DEFAULT_THEME_HINT = {
 }
 
 
+def theme_name(theme: str, lex: Lexicon | None = None) -> str:
+    """Nome de exibição do tema: _(DEFAULT_THEME_NAME[slug]) ou o próprio slug."""
+    if theme in DEFAULT_THEME_NAME:
+        return _(DEFAULT_THEME_NAME[theme])
+    return theme
+
+
 def theme_title(theme: str, lex: Lexicon | None = None) -> str:
-    """Nome + descrição do tema: descrição do usuário vence; senão, gettext."""
+    """Nome de exibição + descrição do tema (ambos localizáveis)."""
     t = lex.theme(theme) if lex else None
+    name = theme_name(theme, lex)
     if t and t.description:
-        return f"{theme} — {t.description}"
+        return f"{name} — {t.description}"
     default = DEFAULT_THEME_DESC.get(theme)
-    return f"{theme} — {_(default)}" if default else theme
+    return f"{name} — {_(default)}" if default else name
 
 
 def theme_hint(theme: str, lex: Lexicon | None = None) -> str:
@@ -137,7 +158,8 @@ def render_markdown(
         terms = ", ".join(
             _(t) for t, _c in theme_terms[theme].most_common(6)
         ) or "—"
-        lines.append(f"| {i} | [{theme}](#{theme}) | {by_theme_cands[theme]} | {terms} |")
+        display = theme_name(theme, lex)
+        lines.append(f"| {i} | {display} | {by_theme_cands[theme]} | {terms} |")
     no_theme = sum(1 for m in candidates if not m["top_theme"])
     if no_theme:
         lines.append(f"| — | {_('no theme')} | {no_theme} | — |")

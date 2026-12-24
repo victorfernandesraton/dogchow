@@ -33,7 +33,7 @@ from .lexicon import (
 from .mine import mine_lexicon
 from .noise import is_noise
 from .opencode import extract_opencode
-from .report import render_markdown, write_json
+from .report import render_markdown, theme_name, write_json
 from .scope import describe_context, git_toplevel, normalize_directory, resolve_scope
 
 ARTIFACTS = ("report.md", "results.json", "candidates.csv",
@@ -171,7 +171,7 @@ def _render_and_write(args, scope, lex, kept, sessions, since_desc, exclude, sou
           .format(sessions=len(sessions), kept=len(kept), cands=len(candidates)))
     themes = Counter(m["top_theme"] for m in candidates if m["top_theme"])
     for theme, count in themes.most_common(8):
-        print(f"  {theme}: {count}")
+        print(f"  {theme_name(theme, lex)}: {count}")
     print()
     print(_("Report: {}").format(out.resolve()))
     print(_("JSON: {}").format(json_path.resolve()))
