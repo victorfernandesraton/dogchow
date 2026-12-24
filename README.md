@@ -55,12 +55,15 @@ chow upgrade --check    # show install method + current version only
 
 Every analysis also writes `.chow/brief.md` — a ready-made **prompt for the
 harness** (OpenCode/Claude Code) that turns the feedback into permanent
-improvements. It embeds the theme ranking and representative examples, tells
-the agent to dedupe rules by intent, pick the right target (root AGENTS.md vs
-submodule AGENTS.md vs skills vs harness config), read the current files
-before writing, and produce a **proposal** (`.chow/proposal.md`) instead of
-editing anything directly — every proposal must cite ≥ 2 real messages as
-evidence.
+improvements. The brief is **self-contained**: the CLI reads the report and embeds the
+theme ranking, representative examples and the **full analysis report**
+inline — the agent doesn't need to open any other file. The source files
+(`results.json`, `lexicon.generated.toml`) are cited only as optional
+references. It tells the agent to derive rules by intent (2+ occurrences),
+pick the right target (root AGENTS.md vs submodule AGENTS.md vs skills vs
+harness config), read the current files before writing, and produce a
+**proposal** (`.chow/proposal.md`) instead of editing anything directly —
+every proposal must cite ≥ 2 embedded quotes as evidence.
 
 ```bash
 chow brief               # regenerate .chow/brief.md from the last results.json

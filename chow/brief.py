@@ -1,9 +1,10 @@
 """Gerador do brief de handoff: prompt pronto para o harness (OpenCode/Claude).
 
-Lê o ``results.json`` gerado pela análise e escreve ``.chow/brief.md`` —
-um prompt completo que o usuário passa ao agente (ou apenas aponta o
-arquivo) para que ele transforme o feedback em melhorias permanentes
-(skills, AGENTS.md, docs, config do harness) sem editar código direto.
+O brief é **autocontido**: o CLI lê o relatório e o results.json e incorpora
+o conteúdo (ranking, exemplos e o relatório completo) direto no
+``.chow/brief.md``. Os arquivos de origem são citados apenas como referência
+opcional — o agente não precisa abrir nada além do brief para executar a
+tarefa.
 
 Localização via gettext (``chow/i18n.py``): msgids em inglês, catálogo
 pt_BR em ``chow/locale/``. Descrições de tema vêm do léxico TOML (dados,
@@ -45,17 +46,16 @@ def render_brief(
     lex=None,
     top_per_theme: int = 6,
     lang: str = "auto",
+    report_text: str | None = None,
 ) -> str:
-    """Gera o texto do brief a partir do results.json já carregado."""
+    """Gera o texto do brief a partir do results.json (e do relatório embutido)."""
     code = set_lang(lang)
 
     candidates: list[dict] = data.get("candidates", [])
     by_theme: dict[str, list[dict]] = defaultdict(list)
-    by_repo: Counter[str] = Counter()
     for m in candidates:
         if m.get("top_theme"):
             by_theme[m["top_theme"]].append(m)
-        by_repo[m.get("repo", ".")] += 1
     total = len(candidates)
     no_theme = total - sum(len(v) for v in by_theme.values())
 
@@ -74,50 +74,47 @@ def render_brief(
     L.append("")
     L.append(_("> **How to use:** point your agent at this file "
                "(“Read `.chow/brief.md` and do the task”) or paste it "
-               "directly into the prompt."))
+               "directly into the prompt. Everything the agent needs is "
+               "embedded below."))
     L.append("")
     L.append(_("## Your task"))
     L.append("")
     L.append(
         _("You are the agent responsible for converting real user feedback "
           "(complaints and change requests recorded in previous agent sessions) "
-          "into **permanent improvements** for this project. There are **{n} "
-          "candidates** classified by theme in `results.json` in **this same "
-          "folder** (`.chow/results.json`), alongside `report.md` (readable "
-          "summary).").format(n=total))
+          "into **permanent improvements** for this project. **{n} candidates** "
+          "were classified by theme — the full analysis is embedded below "
+          "(theme ranking, representative examples and the complete report)."
+        ).format(n=total))
     L.append("")
-    L.append(_("1. **Read the data**: `report.md` for the overview; `results.json` "
-               "(`candidates` and `messages`) for the details. Filter by theme, "
-               "high `complaint_score` and repeated messages (dedupe by intent, "
-               "not by text)."))
-    L.append(_("2. **Derive rules, not one-off fixes**: a complaint that appears 2+ "
+    L.append(_("1. **Derive rules, not one-off fixes**: a complaint that appears 2+ "
                "times (on different dates or repos) is a missing rule — or an "
                "existing rule being ignored. Isolated case → note it, don't propose."))
-    L.append(_("3. **Choose the right target for each rule**:"))
+    L.append(_("2. **Choose the right target for each rule**:"))
     L.append(_("   - applies to the whole project → the root `AGENTS.md`"))
     L.append(_("   - specific to one service → that submodule's `AGENTS.md` (each "
-               "message's `repo` field says where it came from)"))
+               "example below carries its repo and date)"))
     L.append(_("   - about tests → test skills (e.g. `.agents/skills/`, "
                "`.claude/skills/`) and/or the test section of the AGENTS.md"))
     L.append(_("   - about the harness itself (tooling, permissions, agents, "
                "plan/subagents) → harness config (e.g. `opencode.jsonc`) and "
                "harness skills"))
-    L.append(_("4. **Before writing, read the current target files** (existing "
+    L.append(_("3. **Before writing, read the current target files** (existing "
                "AGENTS.md, skills) to respect their format and avoid duplicating "
                "rules that already exist — if the rule exists and was ignored, "
                "the problem is placement/emphasis; say so."))
-    L.append(_("5. **Do NOT edit code, skills or AGENTS.md directly.** Produce a "
+    L.append(_("4. **Do NOT edit code, skills or AGENTS.md directly.** Produce a "
                "proposal in `.chow/proposal.md` containing:"))
     L.append(_("   - each numbered proposal: **rule**, **target** (file), "
-               "**suggested wording**, and **evidence** (≥ 2 real quotes with "
-               "date and repo, from `results.json`)"))
+               "**suggested wording**, and **evidence** (≥ 2 of the embedded "
+               "quotes, with date and repo)"))
     L.append(_("   - change type: `doc` (direct commit to the base branch) or "
                "`code/skill` (own branch + PR, with deploy order if there are "
                "cross-service contracts)"))
     L.append(_("   - a final section: “rules that already exist and are being ignored”"))
-    L.append(_("6. **Do not invent**: every proposal must come from real message(s) "
-               "in `results.json`. If the data doesn't support a generalization, "
-               "state what cannot be concluded."))
+    L.append(_("5. **Do not invent**: every proposal must be backed by the embedded "
+               "evidence. If the data doesn't support a generalization, state "
+               "what cannot be concluded."))
     L.append("")
 
     L.append(_("## Context: theme ranking"))
@@ -147,7 +144,15 @@ def render_brief(
                      f"{_('score')} {m['complaint_score']}) “{_quote(m['text'])}”")
         L.append("")
 
-    L.append("---")
+    if report_text:
+        L.append(_("## Appendix: full analysis report"))
+        L.append("")
+        L.append(report_text.rstrip())
+        L.append("")
+
+    L.append(_("Optional references in the same folder: `results.json` (every "
+               "classified message, if you need full message text), "
+               "`lexicon.generated.toml` (mined lexicon rules)."))
     L.append("")
     L.append(_("When done, summarize in ≤ 10 lines: how many proposals, which "
                "target files, and the 3 highest-impact changes."))
@@ -162,10 +167,15 @@ def write_brief(
     lex=None,
     top_per_theme: int = 6,
     lang: str = "auto",
+    report_path: Path | None = None,
 ) -> Path:
     data = json.loads(results_json.read_text(encoding="utf-8"))
+    report_text = None
+    if report_path and report_path.is_file():
+        report_text = report_path.read_text(encoding="utf-8")
     out.write_text(
-        render_brief(data, root, lex=lex, top_per_theme=top_per_theme, lang=lang),
+        render_brief(data, root, lex=lex, top_per_theme=top_per_theme,
+                     lang=lang, report_text=report_text),
         encoding="utf-8",
     )
     return out

@@ -298,7 +298,9 @@ def run_brief(argv: list[str]) -> int:
     out = args.out or (root / ".chow" / "brief.md")
     out.parent.mkdir(parents=True, exist_ok=True)
     lex = load_lexicon(discover_lexicon_paths(root, None))
-    write_brief(src, root, out, lex=lex, top_per_theme=args.top, lang=args.lang)
+    report = src.parent / "report.md"
+    write_brief(src, root, out, lex=lex, top_per_theme=args.top, lang=args.lang,
+                report_path=report)
     print(f"Brief gerado: {out.resolve()}")
     print("Passe ao agente: 'Leia .chow/brief.md e execute a tarefa.'")
     return 0
