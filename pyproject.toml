@@ -1,6 +1,6 @@
 [project]
 name = "dogchow"
-version = "0.7.0"
+version = "0.7.1"
 description = "Dogfooding for AI agents: mines OpenCode/Claude Code sessions for user complaints and change requests, ranks them by theme, and hands the harness a self-contained improvement brief."
 readme = "README.md"
 requires-python = ">=3.12"

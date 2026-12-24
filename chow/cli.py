@@ -476,6 +476,26 @@ def run_clean(argv: list[str]) -> int:
     return 0
 
 
+def _uv_receipt_source() -> str | None:
+    """Fonte original da instalação uv (path ou URL) do receipt, se houver."""
+    receipt = (Path.home() / ".local/share/uv/tools/dogchow/uv-receipt.toml")
+    if not receipt.is_file():
+        return None
+    try:
+        import tomllib
+        data = tomllib.loads(receipt.read_text(encoding="utf-8"))
+    except (OSError, tomllib.TOMLDecodeError):
+        return None
+    reqs = data.get("tool", {}).get("requirements", [])
+    for req in reqs:
+        if req.get("name") == "dogchow":
+            if req.get("directory"):
+                return req["directory"]
+            if req.get("url"):
+                return req["url"]
+    return None
+
+
 def _detect_install() -> tuple[str, Path | None]:
     """Detecta como o chow em execução foi instalado.
 
@@ -528,7 +548,13 @@ def run_upgrade(argv: list[str]) -> int:
         return 0
 
     if method == "uv":
-        rc = _run_stream(["uv", "tool", "upgrade", "dogchow"])
+        # uv tool upgrade só reinstala se a *versão* mudar; para código novo
+        # com mesma versão, reinstala direto da fonte original (receipt)
+        source = _uv_receipt_source()
+        if source:
+            rc = _run_stream(["uv", "tool", "install", "--reinstall", "--force", source])
+        else:
+            rc = _run_stream(["uv", "tool", "upgrade", "dogchow"])
         if rc != 0:
             print(_("Fallback: reinstall pointing at the current source:"))
             print("  uv tool install --reinstall dogchow <path-or-url>")
