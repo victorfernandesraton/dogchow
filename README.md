@@ -15,6 +15,9 @@ lexicon from your own history**. Zero dependencies — Python 3.12+ stdlib only.
 ## Install
 
 ```bash
+curl -fsSL https://raw.githubusercontent.com/victorfernandesraton/dogchow/main/install.sh | bash
+#    ↑ installs from GitHub (pipx > uv tool > isolated venv fallback);
+#      pin a version with: CHOW_VERSION=v1.1.0 curl -fsSL … | bash
 pip install /path/to/dogchow                # pip works too (zero runtime deps)
 pip install git+https://github.com/victorfernandesraton/dogchow.git
 pip install -r requirements-dev.txt         # dev tooling (ruff + ty) from a checkout

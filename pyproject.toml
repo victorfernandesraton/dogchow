@@ -7,6 +7,24 @@ requires-python = ">=3.12"
 dependencies = []
 license = "GPL-3.0-or-later"
 license-files = ["LICENSE"]
+authors = [{ name = "Victor Raton" }]
+keywords = ["dogfooding", "agents", "opencode", "claude-code", "sessions",
+            "feedback", "harness"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.urls]
+Homepage = "https://github.com/victorfernandesraton/dogchow"
+Issues = "https://github.com/victorfernandesraton/dogchow/issues"
 
 [project.scripts]
 chow = "chow.cli:main"

@@ -59,6 +59,16 @@ uv run ruff format .                     # formatação
 uv run ty check .                        # type-check — obrigatório antes de commit
 ```
 
+### install.sh (curl | bash)
+
+A forma principal de instalação é o instalador `install.sh` na raiz:
+`curl -fsSL https://raw.githubusercontent.com/victorfernandesraton/dogchow/main/install.sh | bash`
+— resolve a última tag pela API do GitHub (ou `CHOW_VERSION`), exige Python
+3.12+ e instala por **pipx > uv tool > venv isolada** (fallback em
+`~/.local/share/chow/venv`, bin em `~/.local/bin/chow`). Qualquer mudança que
+quebre `pip install .` ou o layout do pacote **quebra o instalador** — rode o
+script num HOME de teste antes de commitar (`CHOW_INSTALL=venv`).
+
 ### requirements.txt (suporte a pip — REGENERAR sempre que deps mudarem)
 
 O runtime do chow é zero-dep, mas o projeto é instalável também por **pip**
