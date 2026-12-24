@@ -1,4 +1,4 @@
-"""CLI do chow."""
+"""CLI do chow — dogfooding your agent sessions."""
 
 from __future__ import annotations
 
@@ -10,10 +10,11 @@ from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from . import __version__
 from .claude import extract_claude
 from .lexicon import (
-    discover_lexicon_paths,
     default_lexicon_path,
+    discover_lexicon_paths,
     init_lexicon,
     load_lexicon,
 )
@@ -23,7 +24,7 @@ from .opencode import extract_opencode
 from .report import render_markdown, write_json
 from .scope import describe_context, git_toplevel, normalize_directory, resolve_scope
 
-__version__ = "0.2.0"
+ARTIFACTS = ("report.md", "results.json", "lexicon.generated.toml")
 
 
 def parse_since(value: str) -> tuple[int, str]:
@@ -45,13 +46,13 @@ def parse_since(value: str) -> tuple[int, str]:
         )
 
 
-def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(
-        prog="chow",
-        description="Analisa sessões do OpenCode e Claude Code e ranqueia reclamações "
-        "e pedidos de mudança do usuário por tema. Regras em TOML — veja "
-        "`chow init` para gerar um léxico editável.",
-    )
+def _resolve_root(explicit: Path | None) -> Path:
+    if explicit is not None:
+        return explicit.expanduser().resolve()
+    return git_toplevel(Path.cwd()) or Path.cwd().resolve()
+
+
+def _add_analysis_args(p: argparse.ArgumentParser, *, with_out: bool) -> None:
     p.add_argument("--root", type=Path, default=None,
                    help="raiz do projeto a analisar (default: toplevel do git do cwd; "
                         "os resultados vão para <root>/results/)")
@@ -63,12 +64,13 @@ def build_parser() -> argparse.ArgumentParser:
                    help="repos excluídos, separados por vírgula (default: app,metrics-hub)")
     p.add_argument("--threshold", type=float, default=2.0,
                    help="complaint_score mínimo para virar candidata (default: 2)")
-    p.add_argument("--top", type=int, default=10,
-                   help="exemplos por tema no relatório (default: 10)")
-    p.add_argument("--out", type=Path, default=None,
-                   help="caminho do relatório Markdown (default: <root>/results/report.md)")
-    p.add_argument("--json", type=Path, default=None,
-                   help="caminho do JSON com todos os candidatos (default: <root>/results/results.json)")
+    if with_out:
+        p.add_argument("--top", type=int, default=10,
+                       help="exemplos por tema no relatório (default: 10)")
+        p.add_argument("--out", type=Path, default=None,
+                       help="caminho do relatório Markdown (default: <root>/results/report.md)")
+        p.add_argument("--json", type=Path, default=None,
+                       help="caminho do JSON com todos os candidatos (default: <root>/results/results.json)")
     p.add_argument("--db", type=Path, default=None,
                    help="caminho do DB do OpenCode (default: $OPENCODE_DB ou "
                         "~/.local/share/opencode/opencode.db)")
@@ -78,8 +80,65 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--lexicon", type=Path, default=None,
                    help="léxico TOML para estender/override (além dos defaults: pacote, "
                         "~/.config/chow/ e <root>/.chow.toml)")
-    p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
-    return p
+
+
+def _extract_messages(args, scope, cutoff_ms: int, sources: list[str]) -> list[dict]:
+    raw: list[dict] = []
+    if "opencode" in sources:
+        db = args.db or Path(os.environ.get(
+            "OPENCODE_DB", "~/.local/share/opencode/opencode.db")).expanduser()
+        raw.extend(extract_opencode(str(scope.root), cutoff_ms, db))
+    if "claude" in sources:
+        cdir = args.claude_dir or (
+            Path(os.environ["CLAUDE_PROJECTS"]) if os.environ.get("CLAUDE_PROJECTS")
+            else Path("~/.claude/projects").expanduser()
+        )
+        raw.extend(extract_claude(str(scope.root), cutoff_ms, cdir))
+    return raw
+
+
+def _score_messages(raw: list[dict], scope, lex, min_len: int = 15) -> tuple[list[dict], set[str]]:
+    sessions: set[str] = set()
+    kept: list[dict] = []
+    for m in raw:
+        repo = normalize_directory(m["directory"], scope)
+        if repo is None:
+            continue
+        if is_noise(m["text"], lex):
+            continue
+        m["repo"] = repo
+        sessions.add(m["session_id"])
+        m.update(lex.score(m["text"]))
+        kept.append(m)
+    return kept, sessions
+
+
+def _render_and_write(args, scope, lex, kept, sessions, since_desc, exclude, sources) -> None:
+    candidates = [m for m in kept if m["complaint_score"] >= args.threshold]
+    candidates.sort(key=lambda m: (-m["complaint_score"], -m["time_ms"]))
+
+    out = args.out
+    out.parent.mkdir(parents=True, exist_ok=True)
+    report = render_markdown(
+        kept, candidates, scope,
+        {"since_desc": since_desc, "sources": sources, "exclude": exclude,
+         "threshold": args.threshold, "top": args.top,
+         "n_sessions": len(sessions)},
+        lex=lex,
+    )
+    out.write_text(report, encoding="utf-8")
+
+    json_path = args.json
+    json_path.parent.mkdir(parents=True, exist_ok=True)
+    write_json(json_path, kept, candidates)
+
+    print(f"Sessões: {len(sessions)} | Mensagens mantidas: {len(kept)} | "
+          f"Candidatas: {len(candidates)}")
+    themes = Counter(m["top_theme"] for m in candidates if m["top_theme"])
+    for theme, count in themes.most_common(8):
+        print(f"  {theme}: {count}")
+    print(f"\nRelatório: {out.resolve()}")
+    print(f"JSON:      {json_path.resolve()}")
 
 
 def run_init(argv: list[str]) -> int:
@@ -105,15 +164,7 @@ def run_mine(argv: list[str]) -> int:
         description="Minera o histórico de sessões e gera um léxico TOML de revisão "
         "(termos distintivos por tema + marcadores de reclamação, por lift).",
     )
-    p.add_argument("--root", type=Path, default=None,
-                   help="raiz do projeto a analisar (default: toplevel do git do cwd; "
-                        "os resultados vão para <root>/results/)")
-    p.add_argument("--since", type=str, default="90d",
-                   help="janela: '90d', '12w', '6m', '1y' ou YYYY-MM-DD (default: 90d)")
-    p.add_argument("--source", choices=["opencode", "claude", "both"], default="both")
-    p.add_argument("--exclude", type=str, default="app,metrics-hub")
-    p.add_argument("--threshold", type=float, default=2.0,
-                   help="complaint_score mínimo para virar candidata (default: 2)")
+    _add_analysis_args(p, with_out=False)
     p.add_argument("--strong", type=float, default=6.0,
                    help="score que define 'reclamação forte' p/ mineração de marcadores "
                         "(default: 6)")
@@ -127,36 +178,18 @@ def run_mine(argv: list[str]) -> int:
                    help="máximo de marcadores de reclamação (default: 12)")
     p.add_argument("--out", type=Path, default=None,
                    help="saída do léxico minerado (default: <root>/results/lexicon.generated.toml)")
-    p.add_argument("--db", type=Path, default=None)
-    p.add_argument("--claude-dir", type=Path, default=None)
     args = p.parse_args(argv)
     args.root = _resolve_root(args.root)
+    args.out = args.out or (args.root / "results" / "lexicon.generated.toml")
 
     cutoff_ms, since_desc = parse_since(args.since)
     exclude = [e.strip() for e in args.exclude.split(",") if e.strip()]
     scope = resolve_scope(args.root, exclude)
-    args.out = args.out or (args.root / "results" / "lexicon.generated.toml")
+    print(f"Contexto: {describe_context(scope)}")
     lex = load_lexicon(discover_lexicon_paths(args.root, None))
 
-    raw: list[dict] = []
-    db = args.db or Path(os.environ.get("OPENCODE_DB",
-                                        "~/.local/share/opencode/opencode.db")).expanduser()
-    raw.extend(extract_opencode(str(scope.root), cutoff_ms, db))
-    if args.source in ("claude", "both"):
-        cdir = args.claude_dir or (
-            Path(os.environ["CLAUDE_PROJECTS"]) if os.environ.get("CLAUDE_PROJECTS")
-            else Path("~/.claude/projects").expanduser()
-        )
-        raw.extend(extract_claude(str(scope.root), cutoff_ms, cdir))
-
-    kept: list[dict] = []
-    for m in raw:
-        repo = normalize_directory(m["directory"], scope)
-        if repo is None or is_noise(m["text"], lex):
-            continue
-        m["repo"] = repo
-        m.update(lex.score(m["text"]))
-        kept.append(m)
+    raw = _extract_messages(args, scope, cutoff_ms, ["opencode", "claude"])
+    kept, _sessions = _score_messages(raw, scope, lex)
 
     params = (f"--since {since_desc}, --min-support {args.min_support}, "
               f"--min-lift {args.min_lift}, strong >= {args.strong}")
@@ -180,10 +213,89 @@ def run_mine(argv: list[str]) -> int:
     return 0
 
 
-def _resolve_root(explicit: Path | None) -> Path:
-    if explicit is not None:
-        return explicit.expanduser().resolve()
-    return git_toplevel(Path.cwd()) or Path.cwd().resolve()
+def run_update(argv: list[str]) -> int:
+    """`chow update` — mineia o léxico do histórico e regenera tudo em um passo."""
+    p = argparse.ArgumentParser(
+        prog="chow update",
+        description="Atualiza tudo: minera o léxico do histórico e regenera o relatório "
+        "usando base + léxico minerado (extração única).",
+    )
+    _add_analysis_args(p, with_out=True)
+    p.add_argument("--strong", type=float, default=6.0)
+    p.add_argument("--min-support", type=int, default=4)
+    p.add_argument("--min-lift", type=float, default=2.0)
+    p.add_argument("--max-per-theme", type=int, default=12)
+    p.add_argument("--max-complaint", type=int, default=12)
+    args = p.parse_args(argv)
+    args.root = _resolve_root(args.root)
+    args.out = args.out or (args.root / "results" / "report.md")
+    args.json = args.json or (args.root / "results" / "results.json")
+    generated = args.root / "results" / "lexicon.generated.toml"
+
+    cutoff_ms, since_desc = parse_since(args.since)
+    exclude = [e.strip() for e in args.exclude.split(",") if e.strip()]
+    sources = {"both": ["opencode", "claude"], "opencode": ["opencode"],
+               "claude": ["claude"]}[args.source]
+    scope = resolve_scope(args.root, exclude)
+    print(f"Contexto: {describe_context(scope)}")
+
+    # extração única
+    lex_base = load_lexicon(discover_lexicon_paths(args.root, None))
+    raw = _extract_messages(args, scope, cutoff_ms, sources)
+
+    # passo 1: minera o léxico
+    kept_raw, _ = _score_messages(raw, scope, lex_base)
+    params = (f"--since {since_desc}, --min-support {args.min_support}, "
+              f"--min-lift {args.min_lift}, strong >= {args.strong}")
+    toml_text, summary = mine_lexicon(
+        kept_raw, lex_base,
+        threshold=args.threshold, strong=args.strong,
+        min_support=args.min_support, min_lift=args.min_lift,
+        max_per_theme=args.max_per_theme, max_complaint=args.max_complaint,
+        params_desc=params,
+    )
+    generated.parent.mkdir(parents=True, exist_ok=True)
+    generated.write_text(toml_text, encoding="utf-8")
+    n_rules = sum(summary.values())
+    print(f"[mine] Léxico minerado: {generated.resolve()} ({n_rules} regras propostas)")
+
+    # passo 2: relatório com base + léxico minerado
+    lex = load_lexicon(discover_lexicon_paths(args.root, generated))
+    kept, sessions = _score_messages(raw, scope, lex)
+    print(f"[update] Relatório com base + léxico minerado:")
+    _render_and_write(args, scope, lex, kept, sessions, since_desc, exclude, sources)
+    return 0
+
+
+def run_clean(argv: list[str]) -> int:
+    """`chow clean` — remove os artefatos gerados pelo chow no rootdir."""
+    p = argparse.ArgumentParser(
+        prog="chow clean",
+        description="Remove os artefatos gerados pelo chow (<root>/results/): "
+        "report.md, results.json e lexicon.generated.toml.",
+    )
+    p.add_argument("--root", type=Path, default=None,
+                   help="raiz do projeto (default: toplevel do git do cwd)")
+    p.add_argument("--dry-run", action="store_true",
+                   help="só mostra o que seria removido")
+    args = p.parse_args(argv)
+    root = _resolve_root(args.root)
+    resdir = root / "results"
+    targets = [f for f in (resdir / name for name in ARTIFACTS) if f.is_file()]
+    if not targets:
+        print(f"Nada para limpar em {resdir}")
+        return 0
+    for f in targets:
+        print(f"{'[dry-run] removeria' if args.dry_run else 'removido'}: {f}")
+    if not args.dry_run:
+        for f in targets:
+            f.unlink()
+        try:
+            resdir.rmdir()  # só remove se tiver ficado vazia
+            print(f"diretório vazio removido: {resdir}")
+        except OSError:
+            pass
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -192,8 +304,22 @@ def main(argv: list[str] | None = None) -> int:
         return run_init(argv[1:])
     if argv and argv[0] == "mine":
         return run_mine(argv[1:])
+    if argv and argv[0] == "update":
+        return run_update(argv[1:])
+    if argv and argv[0] == "clean":
+        return run_clean(argv[1:])
 
-    args = build_parser().parse_args(argv)
+    p = argparse.ArgumentParser(
+        prog="chow",
+        description="Analisa sessões do OpenCode e Claude Code e ranqueia reclamações "
+        "e pedidos de mudança do usuário por tema. Regras em TOML — veja "
+        "`chow init` para gerar um léxico editável e `chow update` para "
+        "minear o léxico do histórico e regenerar tudo.",
+    )
+    _add_analysis_args(p, with_out=True)
+    p.add_argument("--version", action="version",
+                   version=f"chow {__version__}")
+    args = p.parse_args(argv)
     args.root = _resolve_root(args.root)
     args.out = args.out or (args.root / "results" / "report.md")
     args.json = args.json or (args.root / "results" / "results.json")
@@ -206,67 +332,13 @@ def main(argv: list[str] | None = None) -> int:
     scope = resolve_scope(args.root, exclude)
     print(f"Contexto: {describe_context(scope)}")
 
-    # léxico: pacote → usuário → projeto → --lexicon
     lex_paths = discover_lexicon_paths(args.root, args.lexicon)
     lex = load_lexicon(lex_paths)
-
-    # extração
-    raw: list[dict] = []
-    if "opencode" in sources:
-        db = args.db or Path(os.environ.get("OPENCODE_DB",
-                                            "~/.local/share/opencode/opencode.db")
-                             ).expanduser()
-        raw.extend(extract_opencode(str(scope.root), cutoff_ms, db))
-    if "claude" in sources:
-        cdir = args.claude_dir or (
-            Path(os.environ["CLAUDE_PROJECTS"]) if os.environ.get("CLAUDE_PROJECTS")
-            else Path("~/.claude/projects").expanduser()
-        )
-        raw.extend(extract_claude(str(scope.root), cutoff_ms, cdir))
-
-    # normalização de escopo + filtro de ruído + scoring
-    sessions: set[str] = set()
-    kept: list[dict] = []
-    for m in raw:
-        repo = normalize_directory(m["directory"], scope)
-        if repo is None:
-            continue
-        if is_noise(m["text"], lex):
-            continue
-        m["repo"] = repo
-        sessions.add(m["session_id"])
-        m.update(lex.score(m["text"]))
-        kept.append(m)
-
-    candidates = [m for m in kept if m["complaint_score"] >= args.threshold]
-    candidates.sort(key=lambda m: (-m["complaint_score"], -m["time_ms"]))
-
-    # saída
-    out = args.out
-    out.parent.mkdir(parents=True, exist_ok=True)
-    report = render_markdown(
-        kept, candidates, scope,
-        {"since_desc": since_desc, "sources": sources, "exclude": exclude,
-         "threshold": args.threshold, "top": args.top,
-         "n_sessions": len(sessions)},
-        lex=lex,
-    )
-    out.write_text(report, encoding="utf-8")
-
-    json_path = args.json
-    json_path.parent.mkdir(parents=True, exist_ok=True)
-    write_json(json_path, kept, candidates)
-
-    # resumo no stdout
     print(f"Léxico: {' + '.join(str(p) for p in lex_paths)}")
-    print(f"Sessões: {len(sessions)} | Mensagens mantidas: {len(kept)} | "
-          f"Candidatas: {len(candidates)}")
-    if candidates:
-        themes = Counter(m["top_theme"] for m in candidates if m["top_theme"])
-        for theme, count in themes.most_common(8):
-            print(f"  {theme}: {count}")
-    print(f"\nRelatório: {out.resolve()}")
-    print(f"JSON:      {json_path.resolve()}")
+
+    raw = _extract_messages(args, scope, cutoff_ms, sources)
+    kept, sessions = _score_messages(raw, scope, lex)
+    _render_and_write(args, scope, lex, kept, sessions, since_desc, exclude, sources)
     return 0
 
 

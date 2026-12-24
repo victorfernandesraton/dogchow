@@ -41,6 +41,25 @@ chow --root ~/git/myproject \
   --lexicon my-lexicon.toml          # extra lexicon layer (see below)
 ```
 
+### Helper commands
+
+```bash
+chow update                # one step: mine the lexicon from history + regenerate
+                           #   report with base+mined lexicon (single extraction)
+                           #   -> <root>/results/{lexicon.generated.toml,report.md,results.json}
+
+chow clean                 # remove chow artifacts (<root>/results/:
+chow clean --dry-run       #   report.md, results.json, lexicon.generated.toml);
+                           #   removes the results/ dir too if left empty
+```
+
+Full cycle with the mined lexicon:
+
+```bash
+chow update                # or: chow mine -> review -> chow --lexicon …
+chow clean                 # start over
+```
+
 ### Git context detection
 
 The tool detects what kind of root it is analyzing and adapts the scope:
