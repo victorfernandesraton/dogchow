@@ -110,8 +110,9 @@ def render_digest(
     repo_name = repo or "all repos"
 
     L: list[str] = [f"# chow digest — context onboarding: {repo_name}", ""]
+    generated = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")
     L.append(
-        f"_{len(pool)} curated interactions considered · generated {datetime.now().astimezone():%Y-%m-%d %H:%M}_",
+        f"_{len(pool)} curated interactions considered · generated {generated}_"
     )
     L.append("")
     L.append("## Recent decisions (read these before acting)")
