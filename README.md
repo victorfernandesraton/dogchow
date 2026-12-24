@@ -67,6 +67,9 @@ every proposal must cite ≥ 2 embedded quotes as evidence.
 
 ```bash
 chow brief               # regenerate .chow/brief.md from the last results.json
+chow brief --stdout      # print the brief to stdout (no file)
+chow brief --out -       # same, via the '-' convention
+chow brief --stdout | wl-copy   # or pbcopy/xclip — paste straight into the prompt
 # then tell the agent: "Read .chow/brief.md and do the task."
 ```
 

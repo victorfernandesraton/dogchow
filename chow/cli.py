@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -13,7 +14,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import __version__
-from .brief import write_brief
+from .brief import render_brief
 from .claude import extract_claude
 from .lexicon import (
     default_lexicon_path,
@@ -285,9 +286,11 @@ def run_brief(argv: list[str]) -> int:
     p.add_argument("--json", type=Path, default=None,
                    help="results.json de entrada (default: <root>/.chow/results.json)")
     p.add_argument("--out", type=Path, default=None,
-                   help="saída (default: <root>/.chow/brief.md)")
+                   help="saída (default: <root>/.chow/brief.md; '-' imprime no stdout)")
     p.add_argument("--top", type=int, default=6,
                    help="exemplos por tema no brief (default: 6)")
+    p.add_argument("--stdout", action="store_true",
+                   help="imprime o brief no stdout em vez de gravar arquivo")
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto",
                    help="idioma do brief (default: auto = locale do sistema)")
     args = p.parse_args(argv)
@@ -299,8 +302,16 @@ def run_brief(argv: list[str]) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     lex = load_lexicon(discover_lexicon_paths(root, None))
     report = src.parent / "report.md"
-    write_brief(src, root, out, lex=lex, top_per_theme=args.top, lang=args.lang,
-                report_path=report)
+    data = json.loads(src.read_text(encoding="utf-8"))
+    report_text = report.read_text(encoding="utf-8") if report.is_file() else None
+    text = render_brief(data, root, lex=lex, top_per_theme=args.top,
+                        lang=args.lang, report_text=report_text)
+    to_stdout = args.stdout or args.out == Path("-")
+    if to_stdout:
+        sys.stdout.write(text)
+        return 0
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
     print(f"Brief gerado: {out.resolve()}")
     print("Passe ao agente: 'Leia .chow/brief.md e execute a tarefa.'")
     return 0
