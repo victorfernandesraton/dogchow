@@ -1,11 +1,10 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
 """Gerador do brief de handoff: prompt pronto para o harness (OpenCode/Claude).
 
-O brief é **autocontido**: o CLI lê o relatório e o results.json e incorpora
-o conteúdo (ranking, exemplos e o relatório completo) direto no
-``.chow/brief.md``. Os arquivos de origem são citados apenas como referência
-opcional — o agente não precisa abrir nada além do brief para executar a
-tarefa.
+O brief é **autocontido e prescritivo**: o CLI lê o relatório e o results.json
+e incorpora (1) ranking de temas, (2) **diretrizes prontas de melhoria**
+derivadas das reclamações repetidas — com contagem, repos afetados, alvo e
+ids de evidência — e (3) o relatório completo. O agente não escreve proposta:
+**aplica as diretrizes** nos arquivos-alvo.
 
 Localização via gettext (``chow/i18n.py``): msgids em inglês, catálogo
 pt_BR em ``chow/locale/``. Descrições de tema vêm do léxico TOML (dados,
@@ -20,26 +19,45 @@ from datetime import datetime
 from pathlib import Path
 
 from .i18n import _, resolve_lang, set_lang
-from .report import theme_title
+from .report import theme_hint, theme_title
 
 
-def _quote(text: str, limit: int = 220) -> str:
+def _quote(text: str, limit: int = 240) -> str:
     t = " ".join(text.split())
     if len(t) > limit:
         t = t[:limit] + "…"
     return t
 
 
-def _dedupe(msgs: list[dict]) -> list[dict]:
-    seen: set[str] = set()
-    out = []
-    for m in msgs:
-        key = " ".join(m["text"].split()).lower()[:120]
-        if key in seen:
+def _directives(candidates: list[dict], top_per_theme: int) -> dict[str, list[dict]]:
+    """Agrupa candidatas por (tema, termos dominantes) → diretrizes com contagem.
+
+    A diretriz é a mensagem de maior score do grupo — as palavras do próprio
+    usuário são a redação mais fiel da regra.
+    """
+    groups: dict[tuple, list[dict]] = defaultdict(list)
+    for m in candidates:
+        if not m.get("top_theme"):
             continue
-        seen.add(key)
-        out.append(m)
-    return out
+        key = (m["top_theme"], tuple(sorted(set(m.get("matched_terms", [])))[:3]))
+        groups[key].append(m)
+
+    per_theme: dict[str, list[dict]] = defaultdict(list)
+    for (theme, _k), msgs in groups.items():
+        rep = max(msgs, key=lambda m: (m.get("complaint_score", 0), m.get("date", "")))
+        repos = Counter(m["repo"] for m in msgs)
+        ids = [m["id"] for m in sorted(msgs, key=lambda m: -m.get("complaint_score", 0))[:3]]
+        per_theme[theme].append({
+            "text": _quote(rep["text"]),
+            "count": len(msgs),
+            "score": rep.get("complaint_score", 0),
+            "repos": repos,
+            "ids": ids,
+        })
+    for theme in per_theme:
+        per_theme[theme].sort(key=lambda d: (-d["count"], -d["score"]))
+        per_theme[theme] = per_theme[theme][:top_per_theme]
+    return per_theme
 
 
 def render_brief(
@@ -51,16 +69,16 @@ def render_brief(
     report_text: str | None = None,
     scope_desc: str | None = None,
 ) -> str:
-    """Gera o texto do brief a partir do results.json (e do relatório embutido)."""
+    """Gera o texto do brief: diretrizes prescritivas + contexto embutido."""
     code = set_lang(lang)
 
     candidates: list[dict] = data.get("candidates", [])
-    by_theme: dict[str, list[dict]] = defaultdict(list)
-    for m in candidates:
-        if m.get("top_theme"):
-            by_theme[m["top_theme"]].append(m)
+    by_theme: Counter[str] = Counter(
+        m["top_theme"] for m in candidates if m["top_theme"]
+    )
+    no_theme = sum(1 for m in candidates if not m.get("top_theme"))
     total = len(candidates)
-    no_theme = total - sum(len(v) for v in by_theme.values())
+    directives = _directives(candidates, top_per_theme)
 
     L = []
     L.append(_("# chow handoff — turning agent-session feedback into permanent improvements"))
@@ -79,73 +97,69 @@ def render_brief(
                "directly into the prompt. Everything the agent needs is "
                "embedded below."))
     L.append("")
-    L.append(_("## Your task"))
+    L.append(_("## Improvements to apply"))
     L.append("")
     L.append(
-        _("You are the agent responsible for converting real user feedback "
-          "(complaints and change requests recorded in previous agent sessions) "
-          "into **permanent improvements** for this project. **{n} candidates** "
-          "were classified by theme — the full analysis is embedded below "
-          "(theme ranking, representative examples and the complete report)."
-        ).format(n=total))
+        _("You are the agent responsible for improving this project's AI "
+          "resources (skills, AGENTS.md, docs, harness config) so the detected "
+          "pain points stop recurring. **{n} candidates** were analyzed and "
+          "distilled into the directives below — the analysis (theme ranking "
+          "and the full report) is embedded for context.").format(n=total))
     L.append("")
-    L.append(_("1. **Derive rules, not one-off fixes**: a complaint that appears 2+ "
-               "times (on different dates or repos) is a missing rule — or an "
-               "existing rule being ignored. Isolated case → note it, don't propose."))
-    L.append(_("2. **Choose the right target for each rule**:"))
-    L.append(_("   - applies to the whole project → the root `AGENTS.md`"))
-    L.append(_("   - specific to one service → that submodule's `AGENTS.md` (each "
-               "example below carries its repo and date)"))
-    L.append(_("   - about tests → test skills (e.g. `.agents/skills/`, "
-               "`.claude/skills/`) and/or the test section of the AGENTS.md"))
-    L.append(_("   - about the harness itself (tooling, permissions, agents, "
-               "plan/subagents) → harness config (e.g. `opencode.jsonc`) and "
-               "harness skills"))
-    L.append(_("3. **Before writing, read the current target files** (existing "
-               "AGENTS.md, skills) to respect their format and avoid duplicating "
-               "rules that already exist — if the rule exists and was ignored, "
-               "the problem is placement/emphasis; say so."))
-    L.append(_("4. **Do NOT edit code, skills or AGENTS.md directly.** Produce a "
-               "proposal in `.chow/proposal.md` containing:"))
-    L.append(_("   - each numbered proposal: **rule**, **target** (file), "
-               "**suggested wording**, and **evidence** (≥ 2 of the embedded "
-               "quotes, cited by **id** — the `[...]` code at the start of each "
-               "example — plus date and repo)"))
-    L.append(_("   - change type: `doc` (direct commit to the base branch) or "
-               "`code/skill` (own branch + PR, with deploy order if there are "
-               "cross-service contracts)"))
-    L.append(_("   - a final section: “rules that already exist and are being ignored”"))
-    L.append(_("5. **Do not invent**: every proposal must be backed by the embedded "
-               "evidence. If the data doesn't support a generalization, state "
-               "what cannot be concluded."))
+    L.append(_("1. **First, clarify your plan**: for each directive you intend to "
+               "apply, state the target file and the exact wording you will add "
+               "or change. **Do not edit anything yet.**"))
+    L.append(_("2. **Wait for the user's explicit approval** before making any "
+               "change; adjust the plan as they respond."))
+    L.append(_("3. **After approval, apply each directive to its target file** "
+               "(the `target:` line says where). Before editing, read the "
+               "current target files to respect their format and avoid "
+               "duplicating rules that already exist — if the rule exists and "
+               "was ignored, the problem is placement/emphasis; strengthen it "
+               "and say so."))
+    L.append(_("4. **Change type**: doc-only targets (AGENTS.md, docs, skills text) "
+               "can be committed directly to the base branch; anything that is "
+               "code follows the repo's own process (own branch + PR, with deploy "
+               "order if there are cross-service contracts)."))
+    L.append(_("5. **Do not soften, generalize or invent**: every directive is "
+               "backed by real quotes (ids, dates and repos embedded). A "
+               "directive flagged {n}× is a rule the user already stated — "
+               "encode it exactly as written. If a directive conflicts with a "
+               "documented decision, flag the conflict instead of silently "
+               "dropping it.").format(n="N"))
     L.append("")
+
+    L.append(_("## Directives to apply (derived from the detected pain points)"))
+    L.append("")
+    ranked = sorted(directives, key=lambda t: -by_theme[t])
+    if not directives:
+        L.append(_("No repeated pain points detected — nothing to apply."))
+        L.append("")
+    for theme in ranked:
+        L.append(f"### {theme_title(theme, lex)}")
+        L.append("")
+        hint = theme_hint(theme, lex)
+        if hint:
+            L.append(hint)
+            L.append("")
+        for d in directives[theme]:
+            repos = ", ".join(f"{r} ({n})" for r, n in d["repos"].most_common(3))
+            L.append(f"- “{d['text']}”")
+            L.append(_("  {count}× · repos: {repos} · evidence: {evidence}").format(
+                count=d["count"], repos=repos,
+                evidence=" ".join(f"[{i}]" for i in d["ids"])))
+        L.append("")
 
     L.append(_("## Context: theme ranking"))
     L.append("")
-    ranked = sorted(by_theme, key=lambda t: -len(by_theme[t]))
-    L.append(_("| Theme | Messages | Most affected repos |"))
-    L.append("|------|-----------|--------------------|")
-    for theme in ranked:
-        repos = Counter(m["repo"] for m in by_theme[theme]).most_common(3)
-        L.append(
-            f"| {theme_title(theme, lex)} | {len(by_theme[theme])} | "
-            + ", ".join(f"{r} ({n})" for r, n in repos) + " |")
-    L.append(f"| {_('no theme')} | {no_theme} | — |")
+    L.append(_("| Theme | Messages |"))
+    L.append("|------|-----------|")
+    themes_order = [t.name for t in lex.themes] if lex else sorted(by_theme)
+    for theme in sorted(themes_order, key=lambda t: -by_theme[t]):
+        L.append(f"| {theme_title(theme, lex)} | {by_theme[theme]} |")
+    if no_theme:
+        L.append(f"| {_('no theme')} | {no_theme} |")
     L.append("")
-
-    L.append(_("## Context: representative examples"))
-    L.append("")
-    for theme in ranked:
-        msgs = sorted(by_theme[theme], key=lambda m: (-m["complaint_score"], m["text"]))
-        examples = _dedupe(msgs)[:top_per_theme]
-        if not examples:
-            continue
-        L.append(f"### {theme_title(theme, lex)}")
-        L.append("")
-        for m in examples:
-            L.append(f"- [{m.get('id', '')}] ({m['date']} · {m['repo']} · "
-                     f"{_('score')} {m['complaint_score']}) “{_quote(m['text'])}”")
-        L.append("")
 
     if report_text:
         L.append(_("## Appendix: full analysis report"))
@@ -158,8 +172,8 @@ def render_brief(
                "message, if you need full message text), "
                "`lexicon.generated.toml` (mined lexicon rules)."))
     L.append("")
-    L.append(_("When done, summarize in ≤ 10 lines: how many proposals, which "
-               "target files, and the 3 highest-impact changes."))
+    L.append(_("When done, report the files changed and the directives applied "
+               "(cite them by id)."))
     L.append("")
     return "\n".join(L)
 

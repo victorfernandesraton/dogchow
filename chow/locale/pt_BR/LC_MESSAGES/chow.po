@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
 msgid ""
 msgstr "Content-Type: text/plain; charset=UTF-8"
 
@@ -38,6 +37,9 @@ msgstr "   - cada proposta numerada: **regra**, **alvo** (arquivo), **redação 
 msgid "   - specific to one service → that submodule's `AGENTS.md` (each example below carries its repo and date)"
 msgstr "   - specific to one service → that submodule's `AGENTS.md` (each example below carries its repo and date)"
 
+msgid "  {count}× · repos: {repos} · evidence: {evidence}"
+msgstr "  {count}× · repos: {repos} · evidência: {evidence}"
+
 msgid "# Agent-session feedback analysis"
 msgstr "# Análise de feedback das sessões de agente"
 
@@ -55,6 +57,12 @@ msgstr "## Contexto: exemplos representativos"
 
 msgid "## Context: theme ranking"
 msgstr "## Contexto: ranking de temas"
+
+msgid "## Directives to apply (derived from the detected pain points)"
+msgstr "## Diretrizes a aplicar (derivadas dos pontos detectados)"
+
+msgid "## Improvements to apply"
+msgstr "## Melhorias a aplicar"
 
 msgid "## Monthly trend (candidates)"
 msgstr "## Tendência por mês (candidatas)"
@@ -122,8 +130,14 @@ msgstr "- {n} mensagens suas mantidas (após filtro de ruído)"
 msgid "- {n} sessions considered"
 msgstr "- {n} sessões consideradas"
 
+msgid "1. **Apply each directive to its target file** (the `target:` line says where). A directive flagged {n}× is a rule the user already stated — encode it exactly as written; do not reinterpret it into something weaker."
+msgstr "1. **Aplique cada diretriz no seu arquivo-alvo** (a linha `alvo:` diz onde). Uma diretriz marcada {n}× é uma regra que o usuário já declarou — codifique-a exatamente como escrita; não reinterprete para algo mais fraco."
+
 msgid "1. **Derive rules, not one-off fixes**: a complaint that appears 2+ times (on different dates or repos) is a missing rule — or an existing rule being ignored. Isolated case → note it, don't propose."
 msgstr "1. **Deduza regras, não correções pontuais**: reclamação que aparece 2+ vezes (em datas ou repos diferentes) é uma regra que falta — ou uma regra existente sendo ignorada. Caso isolado → anote, não proponha."
+
+msgid "2. **Before editing, read the current target files** (existing AGENTS.md, skills) to respect their format and avoid duplicating rules that already exist — if the rule exists and was ignored, the problem is placement/emphasis; strengthen it and say so."
+msgstr "2. **Antes de editar, leia os arquivos-alvo atuais** (AGENTS.md existentes, skills) para respeitar o formato e não duplicar regras que já existem — se a regra existe e foi ignorada, o problema é de posicionamento/ênfase; reforce-a e diga isso."
 
 msgid "2. **Choose the right target for each rule**:"
 msgstr "2. **Escolha o alvo certo para cada regra**:"
@@ -131,8 +145,14 @@ msgstr "2. **Escolha o alvo certo para cada regra**:"
 msgid "3. **Before writing, read the current target files** (existing AGENTS.md, skills) to respect their format and avoid duplicating rules that already exist — if the rule exists and was ignored, the problem is placement/emphasis; say so."
 msgstr "3. **Antes de escrever, leia os arquivos-alvo atuais** (AGENTS.md existentes, skills) para respeitar o formato e não duplicar regra que já existe — se a regra existe e foi ignorada, o problema é de posicionamento/ênfase; diga isso."
 
+msgid "4. **Change type**: doc-only targets (AGENTS.md, docs, skills text) can be committed directly to the base branch; anything that is code follows the repo's own process (own branch + PR, with deploy order if there are cross-service contracts)."
+msgstr "4. **Tipo de mudança**: alvos só de doc (AGENTS.md, docs, texto de skills) podem ir direto na branch base; o que for código segue o processo do repo (branch própria + PR, com ordem de deploy se houver contratos entre serviços)."
+
 msgid "4. **Do NOT edit code, skills or AGENTS.md directly.** Produce a proposal in `.chow/proposal.md` containing:"
 msgstr "4. **NÃO edite código, skills ou AGENTS.md diretamente.** Produza uma proposta em `.chow/proposta.md` contendo:"
+
+msgid "4. **Do not soften, generalize or invent**: every directive is backed by real quotes (ids, dates and repos embedded). If a directive conflicts with a documented decision, flag the conflict instead of silently dropping it."
+msgstr "4. **Não suavize, generalize ou invente**: toda diretriz se apoia em citações reais (ids, datas e repos embutidos). Se uma diretriz conflita com uma decisão documentada, sinalize o conflito em vez de descartá-la em silêncio."
 
 msgid "5. **Do not invent**: every proposal must be backed by the embedded evidence. If the data doesn't support a generalization, state what cannot be concluded."
 msgstr "5. **Não invente**: toda proposta precisa se apoiar nas evidências embutidas. Se os dados não sustentam uma generalização, declare o que não dá para concluir."
@@ -156,7 +176,7 @@ msgid "Architecture (layers, service flow, ownership)"
 msgstr "Arquitetura (camadas, fluxo entre serviços, responsabilidade)"
 
 msgid "Before proposing changes to skills/AGENTS.md/docs, run `chow update` and follow `.chow/brief.md`. Cite evidence by id — every proposal needs ≥ 2 ids from `.chow/candidates.csv`."
-msgstr "Antes de propor mudanças em skills/AGENTS.md/docs, rode `chow update` e siga o `.chow/brief.md`. Cite evidências por id — toda proposta precisa de ≥ 2 ids do `.chow/candidates.csv`."
+msgstr "Antes de mudar skills/AGENTS.md/docs, rode `chow update` e siga as diretrizes do `.chow/brief.md` — o brief já traz as melhorias prontas. Cite evidências por id a partir do `.chow/candidates.csv`."
 
 msgid "Block between <!-- chow:start --> and <!-- chow:end --> (idempotent)."
 msgstr "Block between <!-- chow:start --> and <!-- chow:end --> (idempotent)."
@@ -251,6 +271,9 @@ msgstr "Léxico minerado: {}"
 msgid "Mined messages: {n}"
 msgstr "Mensagens mineradas: {n}"
 
+msgid "No repeated pain points detected — nothing to apply."
+msgstr "Nenhum ponto de dor repetido detectado — nada a aplicar."
+
 msgid "Nothing to clean in {path}"
 msgstr "Nada para limpar em {path}"
 
@@ -293,6 +316,9 @@ msgstr "Skills e AGENTS.md (regras ignoradas, docs faltando, prompts)"
 msgid "TOML lexicon to extend/override (on top of: package, ~/.config/chow/ and <root>/.chow.toml)"
 msgstr "léxico TOML para estender/override (além dos defaults: pacote, ~/.config/chow/ e <root>/.chow.toml)"
 
+msgid "Target for this theme: {hint}"
+msgstr "Alvo deste tema: {hint}"
+
 msgid "Tests (e2e vs mock, fixtures, suite organization)"
 msgstr "Testes (e2e vs mock, fixtures, organização de suite)"
 
@@ -305,8 +331,14 @@ msgstr "Atualiza tudo: minera o léxico do histórico e regenera o relatório us
 msgid "Update manually: uv tool upgrade dogchow | pipx upgrade dogchow"
 msgstr "Atualize manualmente: uv tool upgrade dogchow | pipx upgrade dogchow"
 
+msgid "When done, report the files changed and the directives applied (cite them by id)."
+msgstr "Ao terminar, informe os arquivos alterados e as diretrizes aplicadas (cite-as por id)."
+
 msgid "When done, summarize in ≤ 10 lines: how many proposals, which target files, and the 3 highest-impact changes."
 msgstr "Ao terminar, resuma em ≤ 10 linhas: quantas propostas, quais arquivos-alvo e as 3 mudanças de maior impacto."
+
+msgid "You are the agent responsible for applying the improvements below to this project's AI resources (skills, AGENTS.md, docs, harness config) so the detected pain points stop recurring. **{n} candidates** were analyzed and distilled into the directives below — the analysis (theme ranking and the full report) is embedded for context."
+msgstr "Você é o agente responsável por aplicar as melhorias abaixo nos recursos de IA deste projeto (skills, AGENTS.md, docs, config do harness) para que os pontos detectados parem de se repetir. **{n} candidatas** foram analisadas e destiladas nas diretrizes abaixo — a análise (ranking de temas e o relatório integral) está embutida como contexto."
 
 msgid "You are the agent responsible for converting real user feedback (complaints and change requests recorded in previous agent sessions) into **permanent improvements** for this project. **{n} candidates** were classified by theme — the full analysis is embedded below (theme ranking, representative examples and the complete report)."
 msgstr "Você é o agente responsável por converter o feedback real do usuário (reclamações e pedidos de mudança registrados em sessões anteriores de agente) em **melhorias permanentes** para este projeto. **{n} candidatas** foram classificadas por tema — a análise completa está embutida abaixo (ranking de temas, exemplos representativos e o relatório integral)."
@@ -533,8 +565,27 @@ msgstr "| Mês | Candidatas |"
 msgid "| Repository | Kept messages | Candidates |"
 msgstr "| Repositório | Mensagens mantidas | Candidatas |"
 
+msgid "| Theme | Messages |"
+msgstr "| Tema | Mensagens |"
+
 msgid "| Theme | Messages | Most affected repos |"
 msgstr "| Tema | Mensagens | Repos mais afetados |"
 
 msgid "→ improves: {hint}"
 msgstr "→ melhora em: {hint}"
+
+msgid "You are the agent responsible for improving this project's AI resources (skills, AGENTS.md, docs, harness config) so the detected pain points stop recurring. **{n} candidates** were analyzed and distilled into the directives below — the analysis (theme ranking and the full report) is embedded for context."
+msgstr "Você é o agente responsável por melhorar os recursos de IA deste projeto (skills, AGENTS.md, docs, config do harness) para que os pontos detectados parem de se repetir. **{n} candidatas** foram analisadas e destiladas nas diretrizes abaixo — a análise (ranking de temas e o relatório integral) está embutida como contexto."
+
+msgid "1. **First, clarify your plan**: for each directive you intend to apply, state the target file and the exact wording you will add or change. **Do not edit anything yet.**"
+msgstr "1. **Primeiro, esclareça seu plano**: para cada diretriz que pretende aplicar, indique o arquivo-alvo e a redação exata que vai acrescentar ou alterar. **Não edite nada ainda.**"
+
+msgid "2. **Wait for the user's explicit approval** before making any change; adjust the plan as they respond."
+msgstr "2. **Aguarde a aprovação explícita do usuário** antes de qualquer mudança; ajuste o plano conforme a resposta."
+
+msgid "3. **After approval, apply each directive to its target file** (the `target:` line says where). Before editing, read the current target files to respect their format and avoid duplicating rules that already exist — if the rule exists and was ignored, the problem is placement/emphasis; strengthen it and say so."
+msgstr "3. **Após a aprovação, aplique cada diretriz no seu arquivo-alvo** (a linha `alvo:` diz onde). Antes de editar, leia os arquivos-alvo atuais para respeitar o formato e não duplicar regras que já existem — se a regra existe e foi ignorada, o problema é de posicionamento/ênfase; reforce-a e diga isso."
+
+msgid "5. **Do not soften, generalize or invent**: every directive is backed by real quotes (ids, dates and repos embedded). A directive flagged {n}× is a rule the user already stated — encode it exactly as written. If a directive conflicts with a documented decision, flag the conflict instead of silently dropping it."
+msgstr "5. **Não suavize, generalize ou invente**: toda diretriz se apoia em citações reais (ids, datas e repos embutidos). Uma diretriz marcada {n}× é uma regra que o usuário já declarou — codifique-a exatamente como escrita. Se uma diretriz conflita com uma decisão documentada, sinalize o conflito em vez de descartá-la em silêncio."
+

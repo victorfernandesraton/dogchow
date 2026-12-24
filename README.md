@@ -61,11 +61,12 @@ improvements. The brief is **self-contained**: the CLI reads the report and embe
 theme ranking, representative examples and the **full analysis report**
 inline — the agent doesn't need to open any other file. The source files
 (`results.json`, `lexicon.generated.toml`) are cited only as optional
-references. It tells the agent to derive rules by intent (2+ occurrences),
-pick the right target (root AGENTS.md vs submodule AGENTS.md vs skills vs
-harness config), read the current files before writing, and produce a
-**proposal** (`.chow/proposal.md`) instead of editing anything directly —
-every proposal must cite ≥ 2 embedded quotes as evidence.
+references. It distills the data into **ready-made improvement directives** — grouped
+by theme, with recurrence counts (54×, 28×…), affected repos and evidence
+ids embedded. The agent does not write a proposal: it must first **clarify
+its plan** (target file + exact wording per directive), **wait for your
+explicit approval**, and only then apply — doc-only targets go straight to
+the base branch, code follows the repo's own process.
 
 ```bash
 chow brief               # regenerate .chow/brief.md from the last results.json
