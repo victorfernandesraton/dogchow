@@ -35,6 +35,9 @@ agente com assinatura própria". Ordem por valor; marque ao concluir.
 
 ## 3. Ritual — o que faz virar seu ao longo do tempo
 
+- [x] **Colheita incremental** — watermark em `state.json`, merge por id,
+      sessões ativas re-extraídas por inteiro (growth-safe), pool de scoring
+      em corpus grande (6,4s → 2,3s no popapp).
 - [ ] **Colheita mensal agendada** — `chow` na primeira sexta (cron do
       OpenCode ou dotfiles); o report cai no repo para o ciclo de julgamento.
       O histórico das colheitas = diário do projeto.

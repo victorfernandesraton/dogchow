@@ -70,6 +70,7 @@ chow evidence --out .chow/evidence.tsv --format tsv
 chow report --stdout                  # print the report instead of writing
 chow digest popbff --since 14d        # context onboarding for a new session
 chow evidence --repo popapi           # filterable evidence table (csv/tsv)
+chow --full --since 90d               # ignore the watermark, re-extract all
 chow clean                            # remove .chow/ artifacts
 ```
 

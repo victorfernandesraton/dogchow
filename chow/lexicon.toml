@@ -4,10 +4,6 @@ schema = 1
 # Marcadores de reclamação / pedido de mudança (complaint_score).
 [[complaint]]
 weight = 4.0
-pattern = 'eu j[áa] falei|eu j[áa] disse|eu j[áa] pedi|eu j[áa] explico'
-
-[[complaint]]
-weight = 4.0
 pattern = '\bj[áa] falei\b|\bj[áa] disse\b|\bj[áa] pedi\b'
 
 [[complaint]]
@@ -69,10 +65,6 @@ pattern = 't[áa] dando erro|ta dando errado|dando erro'
 [[complaint]]
 weight = 2.0
 pattern = '\bfalta\b|\bfaltou\b'
-
-[[complaint]]
-weight = 2.0
-pattern = 'sempre.*(errad|esquece|ignora)'
 
 [[complaint]]
 weight = 1.5

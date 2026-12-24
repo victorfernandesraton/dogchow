@@ -45,11 +45,18 @@ chow/
 ```
 
 Saída dos artefatos: **`<root>/.chow/`** do projeto analisado —
-`interactions.json` (dado) e `report.md` (documento único: estatísticas
-automáticas de dores recorrentes por tema + dossiê de interações por
-sessão + taxonomia de julgamento). NÃO existem mais `results.json`,
-`lexicon.generated.toml`, `dossier.md` nem `brief.md` — se um agente
-citar esses arquivos, está desatualizado.
+`interactions.json` (dado, escrita ATÔMICA) e `report.md` (documento
+único: estatísticas automáticas de dores recorrentes por tema + dossiê
+de interações por sessão + taxonomia de julgamento). NÃO existem mais
+`results.json`, `lexicon.generated.toml`, `dossier.md` nem `brief.md` —
+se um agente citar esses arquivos, está desatualizado.
+
+Colheita INCREMENTAL: `state.json` guarda o watermark da última colheita;
+por padrão só as SESSÕES ATIVAS desde então são re-extraídas e mescladas
+por id (fresh vence — interações crescem). `--full` re-extrai a janela
+toda (--since). NUNCA deixe o set vazio de sessões degradar para
+extração total (bug dos 12k); escrita de JSON sempre atômica (kill no
+meio truncava o corpus).
 
 ## Comandos essenciais
 
@@ -157,7 +164,7 @@ uv tool install --reinstall --force ~/git/personal/dogchow   # propagar p/ globa
 
 ## Testes (a criar — ver TODO.md)
 
-`tests/` (51 testes unittest): fixtures sintéticas de sessões (JSONL +
+`tests/` (56 testes unittest): fixtures sintéticas de sessões (JSONL +
 SQL dump mínimo) cobrindo extração/pairing/ações, escopo git, merge de
 léxico em camadas, ruído, curadoria, dossier/digest/report nos dois
 idiomas, evidence e os COMANDOS da CLI (`tests/test_cli.py`, in-process

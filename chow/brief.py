@@ -8,13 +8,16 @@ dossiê de interações (user + agent reply, por sessão) + referências.
 
 from __future__ import annotations
 
+import os
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from datetime import datetime
+from multiprocessing import Pool
 from pathlib import Path
 
 from .dossier import render_groups
 from .i18n import _, set_lang
+from .lexicon import load_lexicon
 from .report import theme_title
 
 MIN_CANDIDATE_SCORE = 2.0  # limiar do complaint_score para estatísticas
@@ -78,26 +81,66 @@ class ReportOptions:
     scope_desc: str | None = None
     dossier_cap: int = 40
     top_per_theme: int = 6
+    lex_paths: list[Path] | None = None  # para o pool de scoring
 
 
-def _score_interactions(curated: list[dict], lex) -> list[dict]:
-    """Score inline com o léxico (estatística, não julgamento)."""
-    empty = {
-        "top_theme": None,
-        "complaint_score": 0,
-        "matched_terms": [],
-        "theme_scores": {},
-    }
-    scored: list[dict] = []
-    for m in curated:
-        m2 = dict(m)
-        if lex:
-            m2.update(lex.score(m2.get("text", "")))
-        else:
-            m2.update(empty)
-        m2["complaint_score"] = m2.get("complaint_score", 0)
-        scored.append(m2)
-    return scored
+POOL_THRESHOLD = 800  # abaixo disso, scoring inline é mais rápido
+
+
+def _score_one(m: dict, lex) -> dict:
+    m2 = dict(m)
+    if lex:
+        m2.update(lex.score(m2.get("text", "")))
+    else:
+        m2.update(
+            {
+                "top_theme": None,
+                "complaint_score": 0,
+                "matched_terms": [],
+                "theme_scores": {},
+            },
+        )
+    m2["complaint_score"] = m2.get("complaint_score", 0)
+    return m2
+
+
+def _score_interactions(
+    curated: list[dict],
+    lex,
+    lex_paths: list[Path] | None = None,
+) -> list[dict]:
+    """Score inline com o léxico (estatística, não julgamento).
+
+    Corpus grande → shards em multiprocessing (cada worker carrega o
+    léxico uma vez); corpus pequeno → inline.
+    """
+    if lex_paths and len(curated) >= POOL_THRESHOLD:
+        workers = min(4, os.cpu_count() or 2)
+        chunks = [curated[i::workers] for i in range(workers)]
+        with Pool(
+            processes=workers,
+            initializer=_init_pool,
+            initargs=(lex_paths,),
+        ) as pool:
+            scored_chunks = pool.map(_score_chunk, chunks)
+        scored: list[dict] = []
+        for chunk in scored_chunks:
+            scored.extend(chunk)
+        scored.sort(key=lambda m: m.get("time_ms", 0))
+        return scored
+    return [_score_one(m, lex) for m in curated]
+
+
+_WORKER: dict = {"lex": None}
+
+
+def _init_pool(lex_paths: list[Path]) -> None:
+    _WORKER["lex"] = load_lexicon(lex_paths)
+
+
+def _score_chunk(chunk: list[dict]) -> list[dict]:
+    lex = _WORKER["lex"]
+    return [_score_one(m, lex) for m in chunk]
 
 
 def _statistics_lines(
@@ -180,7 +223,9 @@ def render_report(
     opts = options or ReportOptions()
     code = set_lang(opts.lang)
 
-    scored = _score_interactions(curated, lex)
+    scored = _score_interactions(
+        curated, lex, lex_paths=opts.lex_paths,
+    )
     candidates = [
         m for m in scored if m["complaint_score"] >= MIN_CANDIDATE_SCORE
     ]

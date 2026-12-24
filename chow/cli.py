@@ -323,6 +323,9 @@ def run_curate(args) -> int:
         else f"{args.root.name} · {mode_desc}"
     )
     options = ReportOptions(lang=args.lang, title=window)
+    options.lex_paths = discover_lexicon_paths(
+        args.root, getattr(args, "lexicon", None),
+    )
     write_report(curated_list, args.root, report_path, lex=lex, options=options)
     write_state(args.root, int(datetime.now().astimezone().timestamp() * 1000))
 
