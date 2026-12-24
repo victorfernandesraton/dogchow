@@ -8,9 +8,9 @@ aplicado automaticamente: revise, edite e use com ``--lexicon``.
 
 Workflow:
 
-    session-feedback mine --root ~/seu/projeto          # gera/atualiza results/lexicon.generated.toml
+    chow mine --root ~/seu/projeto          # gera/atualiza results/lexicon.generated.toml
     # revise o arquivo, apague o que não fizer sentido
-    session-feedback --root ~/seu/projeto --lexicon results/lexicon.generated.toml
+    chow --root ~/seu/projeto --lexicon results/lexicon.generated.toml
 
 Rodar ``mine`` de novo regenera o arquivo a partir do histórico atual —
 é assim que o léxico "se atualiza" conforme novas sessões acontecem.
@@ -240,7 +240,7 @@ def mine_lexicon(
     existing_complaint_pats = [r.pattern for r in lex.complaint]
 
     lines: list[str] = [
-        f"# Léxico minerado do histórico — gerado por `session-feedback mine` "
+        f"# Léxico minerado do histórico — gerado por `chow mine` "
         f"em {datetime.now():%Y-%m-%d %H:%M}",
         f"# Parâmetros: {params_desc}",
         "#",

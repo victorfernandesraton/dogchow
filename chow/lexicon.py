@@ -4,10 +4,10 @@ As regras (temas, pesos, marcadores de reclamação, filtro de ruído) vivem em
 arquivos TOML. O default vem embutido no pacote (``lexicon.toml``) e pode ser
 estendido/overridado por camada:
 
-1. embutido no pacote (``session_feedback/lexicon.toml``)
-2. do usuário: ``~/.config/session-feedback/lexicon.toml`` (respeita
+1. embutido no pacote (``chow/lexicon.toml``)
+2. do usuário: ``~/.config/chow/lexicon.toml`` (respeita
    ``XDG_CONFIG_HOME``)
-3. do projeto analisado: ``<root>/.session-feedback.toml``
+3. do projeto analisado: ``<root>/.chow.toml``
 4. explícito via ``--lexicon <caminho>`` (última palavra)
 
 Semântica de merge entre camadas:
@@ -21,7 +21,7 @@ Semântica de merge entre camadas:
 
 Para criar seu próprio léxico a partir do default::
 
-    session-feedback init          # copia o lexicon.toml embutido para ./
+    chow init          # copia o lexicon.toml embutido para ./
     # edite lexicon.toml e rode com --lexicon lexicon.toml
 """
 
@@ -101,18 +101,18 @@ def _compile(pattern: str) -> re.Pattern[str]:
 
 
 def default_lexicon_path() -> Path:
-    return Path(str(resources.files("session_feedback").joinpath("lexicon.toml")))
+    return Path(str(resources.files("chow").joinpath("lexicon.toml")))
 
 
 def user_lexicon_path() -> Path:
     base = Path.home() / ".config"
     if (xdg := __import__("os").environ.get("XDG_CONFIG_HOME")):
         base = Path(xdg)
-    return base / "session-feedback" / "lexicon.toml"
+    return base / "chow" / "lexicon.toml"
 
 
 def project_lexicon_path(root: Path) -> Path:
-    return root / ".session-feedback.toml"
+    return root / ".chow.toml"
 
 
 def discover_lexicon_paths(root: Path, explicit: Path | None = None) -> list[Path]:

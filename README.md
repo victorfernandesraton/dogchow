@@ -1,4 +1,4 @@
-# session-feedback
+# chow — dogfooding your agent sessions
 
 Mines your **OpenCode** (SQLite at `~/.local/share/opencode/opencode.db`) and
 **Claude Code** (JSONL at `~/.claude/projects/`) session history, extracts your
@@ -13,24 +13,24 @@ lexicon from your own history**. Zero dependencies — Python 3.12+ stdlib only.
 ## Install
 
 ```bash
-uv tool install /path/to/session-feedback            # from a local path
-uv tool install git+https://github.com/you/session-feedback  # from git
+uv tool install /path/to/dogchow            # from a local path
+uv tool install git+https://github.com/you/dogchow  # dist name: dogchow  # from git
 
 # or pipx
-pipx install /path/to/session-feedback
+pipx install /path/to/dogchow
 
 # or without installing
-uv run session-feedback --help
+uv run chow --help
 ```
 
 ## Usage
 
 ```bash
 # full analysis of the git repo you're standing in (results go to <root>/results/)
-session-feedback
+chow
 
 # options
-session-feedback --root ~/git/myproject \
+chow --root ~/git/myproject \
   --since 90d \                      # window: Nd / Nw / Nm / Ny / YYYY-MM-DD
   --source both \                    # opencode | claude | both
   --exclude app,metrics-hub \        # repos out of scope
@@ -65,9 +65,9 @@ projects dir), `XDG_CONFIG_HOME` (user lexicon location).
 
 All classification lives in TOML. Resolution order (later layers win):
 
-1. **bundled** default shipped with the package (`session_feedback/lexicon.toml`)
-2. **user**: `~/.config/session-feedback/lexicon.toml`
-3. **project**: `<root>/.session-feedback.toml`
+1. **bundled** default shipped with the package (`chow/lexicon.toml`)
+2. **user**: `~/.config/chow/lexicon.toml`
+3. **project**: `<root>/.chow.toml`
 4. **explicit**: `--lexicon <path>` (repeatable by chaining runs)
 
 Merge semantics between layers:
@@ -80,9 +80,9 @@ Merge semantics between layers:
 Start from the default and edit:
 
 ```bash
-session-feedback init               # copies the bundled lexicon.toml to ./
+chow init               # copies the bundled lexicon.toml to ./
 # edit lexicon.toml: add/remove rules per theme, weights, complaint markers…
-session-feedback --root ~/git/myproject --lexicon lexicon.toml
+chow --root ~/git/myproject --lexicon lexicon.toml
 ```
 
 Lexicon format:
@@ -115,11 +115,11 @@ patterns = ['^\s*\d{1,2}\s*$', '\(Recomendado\)']
 Instead of hand-writing rules, let the tool derive them from your sessions:
 
 ```bash
-session-feedback mine --root ~/git/myproject
+chow mine --root ~/git/myproject
 # writes <root>/results/lexicon.generated.toml
 
 # review it (delete what doesn't make sense), then use it:
-session-feedback --root ~/git/myproject --lexicon results/lexicon.generated.toml
+chow --root ~/git/myproject --lexicon results/lexicon.generated.toml
 ```
 
 How the miner works (no hardcoded classification):

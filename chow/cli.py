@@ -1,4 +1,4 @@
-"""CLI do session-feedback."""
+"""CLI do chow."""
 
 from __future__ import annotations
 
@@ -47,10 +47,10 @@ def parse_since(value: str) -> tuple[int, str]:
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="session-feedback",
+        prog="chow",
         description="Analisa sessões do OpenCode e Claude Code e ranqueia reclamações "
         "e pedidos de mudança do usuário por tema. Regras em TOML — veja "
-        "`session-feedback init` para gerar um léxico editável.",
+        "`chow init` para gerar um léxico editável.",
     )
     p.add_argument("--root", type=Path, default=None,
                    help="raiz do projeto a analisar (default: toplevel do git do cwd; "
@@ -77,14 +77,14 @@ def build_parser() -> argparse.ArgumentParser:
                         "ou ~/.claude/projects)")
     p.add_argument("--lexicon", type=Path, default=None,
                    help="léxico TOML para estender/override (além dos defaults: pacote, "
-                        "~/.config/session-feedback/ e <root>/.session-feedback.toml)")
+                        "~/.config/chow/ e <root>/.chow.toml)")
     p.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     return p
 
 
 def run_init(argv: list[str]) -> int:
-    """`session-feedback init [caminho]` — copia o léxico default para editar."""
-    p = argparse.ArgumentParser(prog="session-feedback init",
+    """`chow init [caminho]` — copia o léxico default para editar."""
+    p = argparse.ArgumentParser(prog="chow init",
                                 description="Copia o lexicon.toml embutido para edição.")
     p.add_argument("out", nargs="?", default="lexicon.toml",
                    help="onde gravar (default: ./lexicon.toml)")
@@ -99,9 +99,9 @@ def run_init(argv: list[str]) -> int:
 
 
 def run_mine(argv: list[str]) -> int:
-    """`session-feedback mine` — gera/atualiza léxico a partir do histórico."""
+    """`chow mine` — gera/atualiza léxico a partir do histórico."""
     p = argparse.ArgumentParser(
-        prog="session-feedback mine",
+        prog="chow mine",
         description="Minera o histórico de sessões e gera um léxico TOML de revisão "
         "(termos distintivos por tema + marcadores de reclamação, por lift).",
     )
@@ -175,7 +175,7 @@ def run_mine(argv: list[str]) -> int:
     for name, count in sorted(summary.items(), key=lambda kv: -kv[1]):
         print(f"  {name}: {count}")
     print(f"\nLéxico minerado: {args.out.resolve()}")
-    print(f"Revise o arquivo e rode: session-feedback --root {args.root} "
+    print(f"Revise o arquivo e rode: chow --root {args.root} "
           f"--lexicon {args.out}")
     return 0
 

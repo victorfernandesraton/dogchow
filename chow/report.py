@@ -72,7 +72,7 @@ def render_markdown(
     lines: list[str] = []
     lines.append("# Análise de feedback das sessões de agente")
     lines.append("")
-    lines.append(f"Gerado em {datetime.now():%Y-%m-%d %H:%M} por `session-feedback`.")
+    lines.append(f"Gerado em {datetime.now():%Y-%m-%d %H:%M} por `chow`.")
     lines.append("")
     lines.append("## Parâmetros")
     lines.append("")
