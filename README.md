@@ -122,6 +122,32 @@ chow init-agents --dry-run  #   into <root>/AGENTS.md so every agent in the repo
                             #   knows the tool, the artifacts and the commands
 ```
 
+### Theme discovery (`chow discover`)
+
+Proposes **new themes** from the messages that matched no theme — greedy
+seed clustering over recurring n-grams (emotion/insults excluded, terms
+already covered by existing themes filtered out), with rules weighted by
+lift and **verified against the raw text** (stopword-bridged ghost rules
+are dropped).
+
+By default it is a **preview**: proposals are printed as TOML to stdout,
+nothing is written. Writing is explicit:
+
+```bash
+chow discover                       # preview (stdout only)
+chow discover --append              # append blocks to the target, dedupe by pattern
+chow discover --overwrite           # replace target with only the discovered themes
+chow discover --append --into .chow.toml   # adopt directly into the project layer
+```
+
+Adoption flow: run `discover` → rename the proposed themes (`name` is a
+placeholder slug, `description` starts empty) → `--append --into .chow.toml`
+(or paste) → next `chow update` classifies with the new themes and `mine`
+keeps expanding them. The analysis prints a `[note]` in the output when the
+no-theme pool grows past 50 messages.
+
+Flags: `--min-support 4`, `--max-themes 5`, `--top 8`, `--min-score`.
+
 ### Helper commands
 
 ```bash

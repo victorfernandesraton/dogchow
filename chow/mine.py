@@ -127,10 +127,18 @@ def _distinctive(
         escaped = re.escape(term)
         if any(p.search(escaped) for p in existing):
             continue  # já coberto por regra existente
+        # o pattern proposto precisa casar no TEXTO CRU: bigramas formados por
+        # stopword-bridging ("nada de usar" → bigrama "nada usar") nunca casam
+        # no raw e seriam regras mortas — descarta aqui
+        pat = re.compile(r"\b" + re.escape(term).replace("\\ ", " ")
+                         + r"\b", re.IGNORECASE)
+        raw_support = sum(1 for t in subset_msgs if pat.search(t))
+        if raw_support == 0:
+            continue
         lift = _lift(support / subset_size, global_counts.df(term) / global_size)
         if lift < min_lift:
             continue
-        candidates.append((term, round(lift, 2), support))
+        candidates.append((term, round(lift, 2), raw_support))
     candidates.sort(key=lambda t: (-t[1], -t[2], t[0]))
     # subsumeção: se um termo maior já cobre outro, mantém só o maior
     selected: list[tuple[str, float, int]] = []
@@ -308,3 +316,138 @@ def mine_lexicon(
                 ]
 
     return "\n".join(lines), summary
+
+
+# ---------------------------------------------------------------- discover --
+
+
+def _jaccard(a: set, b: set) -> float:
+    if not a or not b:
+        return 0.0
+    return len(a & b) / len(a | b)
+
+
+def _slugify(text: str, limit: int = 32) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    t = re.sub(r"[^a-z0-9]+", "-", t.lower()).strip("-")
+    return t[:limit].rstrip("-")
+
+
+def discover_themes(
+    pool: list[dict],
+    all_texts: list[str],
+    lex,
+    *,
+    min_support: int = 4,
+    max_themes: int = 5,
+    min_cluster: int = 4,
+    min_lift: float = 2.0,
+    max_rules: int = 8,
+) -> tuple[list[dict], dict]:
+    """Propõe temas novos a partir do pool de mensagens sem tema.
+
+    Cobertura gulosa por termo recorrente: n-gramas (1–2) com suporte >=
+    ``min_support`` no pool, excluindo termos de emoção (insultos/frustração,
+    domínio do complaint_score) e termos já cobertos por temas/marcadores
+    existentes; o termo de maior suporte define o primeiro cluster (mensagens
+    que o contêm), e assim por diante até ``max_themes``. Regras de cada
+    cluster vêm de ``_distinctive`` (lift vs. corpus global).
+    """
+    summary: dict = {"pool": len(pool)}
+    if len(pool) < 5:
+        summary["skipped"] = True
+        return [], summary
+
+    emotion = re.compile(
+        r"idiota|merda|burro|\banta\b|porra|caralho|droga|pqp|bus[oa]\b|"
+        r"tent(ar|e) (de )?novo|de novo\b|seu ", re.IGNORECASE)
+    existing_pats = ([r.pattern for t in lex.themes for r in t.rules]
+                     + [r.pattern for r in lex.complaint] + lex.noise.patterns)
+
+    def allowed(term: str) -> bool:
+        return (len(term.split()) <= 2 and not emotion.search(term)
+                and not any(p.search(re.escape(term)) for p in existing_pats))
+
+    docs = [set(tokenize(m["text"])) | set(_ngrams(tokenize(m["text"]), 2))
+            for m in pool]
+    pool_df: Counter[str] = Counter()
+    for d in docs:
+        for t in d:
+            pool_df[t] += 1
+    global_counts, global_size = _doc_freqs(all_texts)
+    gdf = {t: global_counts.df(t) for t in pool_df}
+
+    seeds = sorted(
+        ((t, n) for t, n in pool_df.items() if n >= min_support and allowed(t)),
+        key=lambda x: (-x[1], -x[1] / max(gdf.get(x[0], 0) + 1, 1)))
+
+    covered: set[int] = set()
+    proposals: list[dict] = []
+    for term, _n in seeds[:max_themes * 3]:
+        if len(proposals) >= max_themes:
+            break
+        msgs = [i for i, d in enumerate(docs) if term in d and i not in covered]
+        if len(msgs) < min_cluster:
+            continue
+        covered |= set(msgs)
+        texts = [pool[i]["text"] for i in msgs]
+        rules = _distinctive(texts, len(texts), global_counts, global_size,
+                             existing_pats, min_support=2, min_lift=min_lift,
+                             max_terms=max_rules)
+        if not rules:
+            continue
+        rep = max((pool[i] for i in msgs),
+                  key=lambda m: (m.get("complaint_score", 0), m.get("date", "")))
+        repos = Counter(pool[i]["repo"] for i in msgs)
+        proposals.append({
+            "name": _slugify(term) or f"novo-tema-{len(proposals) + 1}",
+            "seed": term,
+            "description": " ".join(rep["text"].split())[:160],
+            "count": len(msgs),
+            "repos": repos,
+            "rules": rules,
+        })
+    proposals.sort(key=lambda p: -p["count"])
+    summary["proposed"] = len(proposals)
+    summary["covered"] = sum(p["count"] for p in proposals)
+    return proposals, summary
+
+
+def render_discovery(proposals: list[dict], summary: dict, params_desc: str,
+                     header: bool = True) -> str:
+    """Renderiza os temas propostos como blocos TOML de revisão.
+
+    ``header=False`` para append em TOML existente (``schema`` não pode repetir).
+    """
+    lines = []
+    if header:
+        lines += [
+            f"# === THEMES PROPOSED BY DISCOVER (no-theme pool: {summary['pool']} messages) ===",
+            f"# Parameters: {params_desc}",
+            "# REVIEW: rename `name`, rewrite `description`, delete noise, then",
+            "# adopt (paste into your .chow.toml layer or run discover --into it).",
+            "",
+            "schema = 1",
+            "",
+        ]
+    for p in proposals:
+        repos = ", ".join(f"{r} ({n})" for r, n in p["repos"].most_common(3))
+        lines += [
+            f"# cluster: {p['count']} messages · repos: {repos}",
+            "[[theme]]",
+            f'name = "{p["name"]}"',
+            'description = ""',
+            'hint = ""',
+            "",
+        ]
+        for term, lift, support in p["rules"]:
+            lines += [
+                f"# suporte {support} · lift {lift}",
+                "[[theme.rules]]",
+                f"weight = {_weight_from_lift(lift)}",
+                f"pattern = {_q(r'\b' + re.escape(term).replace(r'\ ', ' ') + r'\b')}",
+                f'label = "{term} (discovered)"',
+                "",
+            ]
+    return "\n".join(lines)

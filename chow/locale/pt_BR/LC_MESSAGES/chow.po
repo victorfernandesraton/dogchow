@@ -589,3 +589,47 @@ msgstr "3. **Após a aprovação, aplique cada diretriz no seu arquivo-alvo** (a
 msgid "5. **Do not soften, generalize or invent**: every directive is backed by real quotes (ids, dates and repos embedded). A directive flagged {n}× is a rule the user already stated — encode it exactly as written. If a directive conflicts with a documented decision, flag the conflict instead of silently dropping it."
 msgstr "5. **Não suavize, generalize ou invente**: toda diretriz se apoia em citações reais (ids, datas e repos embutidos). Uma diretriz marcada {n}× é uma regra que o usuário já declarou — codifique-a exatamente como escrita. Se uma diretriz conflita com uma decisão documentada, sinalize o conflito em vez de descartá-la em silêncio."
 
+msgid "--append and --overwrite are mutually exclusive."
+msgstr "--append e --overwrite são mutuamente exclusivos."
+
+msgid "Appended {n} rules for {t} themes into {path}"
+msgstr "Adicionadas {n} regras de {t} temas em {path}"
+
+msgid "Nothing new to add — all discovered rules already exist in {path}."
+msgstr "Nada novo a adicionar — todas as regras descobertas já existem em {path}."
+
+msgid "Overwrote {path} with {n} discovered themes."
+msgstr "{path} sobrescrito com {n} temas descobertos."
+
+msgid "Propose new themes from the unclassified message pool (greedy seed clustering + lift). Preview by default — nothing is written."
+msgstr "Propõe temas novos a partir do pool de mensagens não classificadas (clustering guloso por semente + lift). Preview por padrão — nada é escrito."
+
+msgid "[note] {n} messages without a theme — run `chow discover` to propose new themes"
+msgstr "[nota] {n} mensagens sem tema — rode `chow discover` para propor temas novos"
+
+msgid "append the proposed blocks to the target (dedupe by pattern)"
+msgstr "adiciona os blocos propostos ao alvo (dedupe por pattern)"
+
+msgid "max rules per proposed theme (default: 8)"
+msgstr "máximo de regras por tema proposto (default: 8)"
+
+msgid "maximum proposed themes (default: 5)"
+msgstr "máximo de temas propostos (default: 5)"
+
+msgid "minimum pool messages containing the seed term (default: 4)"
+msgstr "mínimo de mensagens do pool contendo o termo-semente (default: 4)"
+
+msgid "pool filter: only candidates with score >= N"
+msgstr "filtro do pool: só candidatas com score >= N"
+
+msgid "replace the target with only the discovered themes"
+msgstr "substitui o alvo por só os temas descobertos"
+
+msgid "root"
+msgstr "raiz"
+
+msgid "write target (default: <root>/.chow/lexicon.generated.toml; use .chow.toml to adopt directly into the project layer)"
+msgstr "alvo de escrita (default: <root>/.chow/lexicon.generated.toml; use .chow.toml para adotar direto na camada do projeto)"
+
+msgid "{n} themes proposed covering {m} of {total} pool messages ({pct}%)."
+msgstr "{n} temas propostos cobrindo {m} de {total} mensagens do pool ({pct}%)."

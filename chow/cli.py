@@ -31,7 +31,7 @@ from .lexicon import (
     init_lexicon,
     load_lexicon,
 )
-from .mine import mine_lexicon
+from .mine import discover_themes, mine_lexicon, render_discovery
 from .noise import is_noise
 from .opencode import extract_opencode
 from .report import render_markdown, theme_name, write_json
@@ -46,6 +46,7 @@ SUBCOMMANDS: dict[str, str] = {
     "update": "mine lexicon + regenerate report/brief in one step",
     "brief": "generate the self-contained handoff prompt (.chow/brief.md)",
     "evidence": "filterable evidence table (csv/tsv)",
+    "discover": "propose new themes from the unclassified pool (preview by default)",
     "init-agents": "document chow in the project's AGENTS.md (idempotent)",
     "clean": "remove chow artifacts (.chow/)",
     "upgrade": "self-update (uv tool / pipx / local source)",
@@ -173,6 +174,10 @@ def _render_and_write(args, scope, lex, kept, sessions, since_desc, exclude, sou
     themes = Counter(m["top_theme"] for m in candidates if m["top_theme"])
     for theme, count in themes.most_common(8):
         print(f"  {theme_name(theme, lex)}: {count}")
+    no_theme = sum(1 for m in candidates if not m.get("top_theme"))
+    if no_theme >= 50:
+        print(_("[note] {n} messages without a theme — run `chow discover` "
+                "to propose new themes").format(n=no_theme))
     print()
     print(_("Report: {}").format(out.resolve()))
     print(_("JSON: {}").format(json_path.resolve()))
@@ -416,6 +421,118 @@ def run_evidence(argv: list[str]) -> int:
     return 0
 
 
+def run_discover(argv: list[str]) -> int:
+    """`chow discover` — propõe temas novos a partir do pool sem tema.
+
+    Preview por padrão (nada é escrito); `--append`/`--overwrite` escrevem
+    no alvo (--into), com dedupe por pattern.
+    """
+    p = argparse.ArgumentParser(
+        prog="chow discover",
+        description=_("Propose new themes from the unclassified message pool "
+                      "(greedy seed clustering + lift). Preview by default — "
+                      "nothing is written."),
+    )
+    p.add_argument("--root", type=Path, default=None)
+    p.add_argument("--json", type=Path, default=None,
+                   help=_("input results.json (default: <root>/.chow/results.json)"))
+    p.add_argument("--append", action="store_true",
+                   help=_("append the proposed blocks to the target (dedupe by pattern)"))
+    p.add_argument("--overwrite", action="store_true",
+                   help=_("replace the target with only the discovered themes"))
+    p.add_argument("--into", type=Path, default=None,
+                   help=_("write target (default: <root>/.chow/lexicon.generated.toml; "
+                          "use .chow.toml to adopt directly into the project layer)"))
+    p.add_argument("--min-support", type=int, default=4,
+                   help=_("minimum pool messages containing the seed term (default: 4)"))
+    p.add_argument("--max-themes", type=int, default=5,
+                   help=_("maximum proposed themes (default: 5)"))
+    p.add_argument("--min-score", type=float, default=0.0,
+                   help=_("pool filter: only candidates with score >= N"))
+    p.add_argument("--top", type=int, default=8,
+                   help=_("max rules per proposed theme (default: 8)"))
+    p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
+    args = p.parse_args(argv)
+    set_lang(args.lang)
+    if args.append and args.overwrite:
+        p.error(_("--append and --overwrite are mutually exclusive."))
+    mode = "append" if args.append else "overwrite" if args.overwrite else "preview"
+
+    root = _resolve_root(args.root)
+    src = args.json or (root / ".chow" / "results.json")
+    if not src.is_file():
+        p.error(f"{src} {_('does not exist — run')} 'chow update' {_('(or')} 'chow') "
+                f"{_('first.')}")
+    data = json.loads(src.read_text(encoding="utf-8"))
+    pool = [m for m in data.get("candidates", [])
+            if not m.get("top_theme") and m.get("complaint_score", 0) >= args.min_score]
+    all_msgs = data.get("messages", [])
+    lex = load_lexicon(discover_lexicon_paths(root, None))
+
+    params = (f"min-support={args.min_support}, max-themes={args.max_themes}, "
+              f"min-score={args.min_score}")
+    proposals, summary = discover_themes(
+        pool, [m["text"] for m in all_msgs], lex,
+        min_support=args.min_support, max_themes=args.max_themes,
+        max_rules=args.top)
+
+    text = render_discovery(proposals, summary, params)
+    covered = summary.get("covered", 0)
+    print(_("{n} themes proposed covering {m} of {total} pool messages "
+            "({pct}%).").format(
+        n=len(proposals), m=covered, total=summary.get("pool", len(pool)),
+        pct=round(100 * covered / summary["pool"]) if summary.get("pool") else 0))
+    for prop in proposals:
+        print(f"  {prop['name']}: {prop['count']} mensagens")
+
+    target = args.into or (root / ".chow" / "lexicon.generated.toml")
+    if mode == "preview":
+        sys.stdout.write(text)
+        return 0
+
+    if mode == "append":
+        existing_patterns = []
+        if target.is_file():
+            import tomllib
+            try:
+                tdata = tomllib.loads(target.read_text(encoding="utf-8"))
+                for t in tdata.get("theme", []):
+                    for r in t.get("rules", []):
+                        existing_patterns.append(re.compile(r["pattern"], re.IGNORECASE))
+            except Exception:
+                pass
+        kept_blocks = []
+        n_new = 0
+        for prop in proposals:
+            new_rules = [
+                r for r in prop["rules"]
+                if not any(pat.search(r[0]) for pat in existing_patterns)
+            ]
+            if not new_rules:
+                continue
+            kept_blocks.append({**prop, "rules": new_rules})
+            n_new += len(new_rules)
+        if not kept_blocks:
+            print(_("Nothing new to add — all discovered rules already exist "
+                    "in {path}.").format(path=target.resolve()))
+            return 0
+        text = render_discovery(kept_blocks, summary, params, header=False)
+        with target.open("a", encoding="utf-8") as fh:
+            if target.stat().st_size:
+                fh.write("\n")
+            fh.write(text)
+        print(_("Appended {n} rules for {t} themes into {path}").format(
+            n=n_new, t=len(kept_blocks), path=target.resolve()))
+        return 0
+
+    # overwrite
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    print(_("Overwrote {path} with {n} discovered themes.").format(
+        path=target.resolve(), n=len(proposals)))
+    return 0
+
+
 def run_agents_doc(argv: list[str]) -> int:
     """`chow init-agents` — documenta o chow no AGENTS.md do projeto."""
     p = argparse.ArgumentParser(
@@ -619,6 +736,7 @@ def main(argv: list[str] | None = None) -> int:
         return {
             "init": run_init, "mine": run_mine, "update": run_update,
             "brief": run_brief, "evidence": run_evidence,
+            "discover": run_discover,
             "init-agents": run_agents_doc, "clean": run_clean,
             "upgrade": run_upgrade,
         }[argv[0]](argv[1:])
