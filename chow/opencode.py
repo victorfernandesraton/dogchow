@@ -95,6 +95,7 @@ ORDER BY m.time_created
 DEFAULT_DB = Path.home() / ".local/share/opencode/opencode.db"
 
 REPLY_LIMIT = 600
+MAX_ACTIONS = 8
 
 
 def _user_text(data: str) -> str:
@@ -113,6 +114,19 @@ def _truncate(text: str, limit: int = REPLY_LIMIT) -> str:
 
 # tools que mudam o mundo (read/grep/glob são apenas leitura — ruído de ação)
 _ACTION_TOOLS = {"edit", "write", "shell", "bash", "task", "skill"}
+
+
+def _interaction(sid: str, directory: str, title: str, mts: int, text: str) -> dict:
+    return {
+        "source": "opencode",
+        "session_id": sid,
+        "session_title": title or "",
+        "directory": directory,
+        "time_ms": mts,
+        "text": text,
+        "reply": "",
+        "actions": [],
+    }
 
 
 def _action_from_tool(data: str, base_dir: str) -> str | None:
@@ -134,7 +148,8 @@ def _action_from_tool(data: str, base_dir: str) -> str | None:
         cmd = " ".join(str(inp.get("command", "")).split())[:80]
         return f"bash: {cmd}" if cmd else None
     if name in _ACTION_TOOLS:
-        return f"{name}: {_truncate(' '.join(str(inp.get('description', inp.get('prompt', ''))).split()), 60)}"
+        desc = _truncate(" ".join(str(inp.get("description", inp.get("prompt", ""))).split()), 60)
+        return f"{name}: {desc}"
     return None
 
 
@@ -147,115 +162,111 @@ def _shorten_reply(text: str, limit: int = REPLY_LIMIT) -> str:
     return t[:head] + " … " + t[-tail:]
 
 
+def _load_users_v2(conn: sqlite3.Connection, root: str) -> dict[str, dict]:
+    merged: dict[str, dict] = {}
+    for sid, directory, title, mid, mts, data in conn.execute(QUERY_V2_USER, (root, root + "/%")):
+        text = _user_text(data)
+        if text.strip() and mid not in merged:
+            merged[mid] = _interaction(sid, directory, title, mts, text)
+    return merged
+
+
+def _load_users_legacy(conn: sqlite3.Connection, root: str, merged: dict[str, dict]) -> None:
+    for sid, directory, title, mid, mts, data in conn.execute(
+        QUERY_LEGACY_USER, (root, root + "/%")
+    ):
+        text = _user_text(data)
+        if not text.strip() or mid in merged:
+            continue  # o texto já veio da v2 (a legada duplica o conteúdo)
+        merged[mid] = _interaction(sid, directory, title, mts, text)
+
+
+def _load_assistant_texts(conn: sqlite3.Connection, root: str) -> dict[str, list]:
+    asst: dict[str, list] = {}
+    for sid, ts, data in conn.execute(QUERY_V2_ASSISTANT, (root, root + "/%")):
+        t = _user_text(data)  # mesmo formato {"type":"text","text":...}
+        if t.strip():
+            asst.setdefault(sid, []).append((ts, t))
+    for sid, ts, data in conn.execute(QUERY_LEGACY_ASSISTANT, (root, root + "/%")):
+        t = _user_text(data)
+        if t.strip():
+            asst.setdefault(sid, []).append((ts, t))
+    return asst
+
+
+def _load_actions(conn: sqlite3.Connection, root: str, base_dir: str) -> dict[str, list]:
+    tools: dict[str, list] = {}
+    for sid, ts, data in conn.execute(QUERY_V2_TOOLS, (root, root + "/%")):
+        a = _action_from_tool(data, base_dir)
+        if a:
+            tools.setdefault(sid, []).append((ts, a))
+    for sid, ts, data in conn.execute(QUERY_LEGACY_TOOLS, (root, root + "/%")):
+        a = _action_from_tool(data, base_dir)
+        if a:
+            tools.setdefault(sid, []).append((ts, a))
+    return tools
+
+
+def _pair_session(
+    recs: list[dict],
+    asst: list[tuple[int, str]],
+    tools: list[tuple[int, str]],
+) -> None:
+    """Emparelha reply + ações de cada interação, na janela entre users."""
+    recs.sort(key=lambda r: r["time_ms"])
+    asst = sorted(asst)
+    tools = sorted(tools)
+    ai = ti = 0
+    for k, rec in enumerate(recs):
+        while ai < len(asst) and asst[ai][0] <= rec["time_ms"]:
+            ai += 1
+        while ti < len(tools) and tools[ti][0] <= rec["time_ms"]:
+            ti += 1
+        chunk: list[str] = []
+        acts: list[str] = []
+        next_ms = recs[k + 1]["time_ms"] if k + 1 < len(recs) else None
+        while ai < len(asst):
+            ts, t = asst[ai]
+            if next_ms is not None and ts >= next_ms:
+                break
+            chunk.append(t)
+            ai += 1
+        while ti < len(tools):
+            ts, a = tools[ti]
+            if next_ms is not None and ts >= next_ms:
+                break
+            if a not in acts and len(acts) < MAX_ACTIONS:
+                acts.append(a)
+            ti += 1
+        if chunk:
+            rec["reply"] = _shorten_reply(" ".join(chunk))
+        rec["actions"] = acts
+
+
 def extract_opencode(
     root: str,
     cutoff_ms: int,
     db_path: Path | None = None,
 ) -> Iterator[dict]:
-    """Gera interações (user + reply) de sessões sob ``root`` após ``cutoff_ms``."""
+    """Gera interações (user + reply + actions) de sessões sob ``root``."""
     db_path = db_path or DEFAULT_DB
     if not db_path.is_file():
         return
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
-        merged: dict[str, dict] = {}
-
-        # --- mensagens do usuário (v2 principal, legado fallback) ---
-        for sid, directory, title, mid, mts, data in conn.execute(
-            QUERY_V2_USER, (root, root + "/%")
-        ):
-            text = _user_text(data)
-            if text.strip() and mid not in merged:
-                merged[mid] = {
-                    "source": "opencode",
-                    "session_id": sid,
-                    "session_title": title or "",
-                    "directory": directory,
-                    "time_ms": mts,
-                    "text": text,
-                    "reply": "",
-                }
-
-        for sid, directory, title, mid, mts, data in conn.execute(
-            QUERY_LEGACY_USER, (root, root + "/%")
-        ):
-            text = _user_text(data)
-            if not text.strip():
-                continue
-            if mid in merged:
-                continue  # o texto já veio da v2 (a legada duplica o conteúdo)
-            merged[mid] = {
-                "source": "opencode",
-                "session_id": sid,
-                "session_title": title or "",
-                "directory": directory,
-                "time_ms": mts,
-                "text": text,
-                "reply": "",
-            }
-
-        # --- respostas do assistente: por sessão, emparelhadas por ordem ---
-        asst_by_session: dict[str, list[tuple[int, str]]] = {}
-        for sid, ts, data in conn.execute(QUERY_V2_ASSISTANT, (root, root + "/%")):
-            t = _user_text(data)  # mesmo formato {"type":"text","text":...}
-            if t.strip():
-                asst_by_session.setdefault(sid, []).append((ts, t))
-        for sid, ts, data in conn.execute(QUERY_LEGACY_ASSISTANT, (root, root + "/%")):
-            t = _user_text(data)
-            if t.strip():
-                asst_by_session.setdefault(sid, []).append((ts, t))
-
-        # --- ações do agente (tool parts) por sessão ---
-        tools_by_session: dict[str, list[tuple[int, str]]] = {}
+        merged = _load_users_v2(conn, root)
+        _load_users_legacy(conn, root, merged)
+        asst = _load_assistant_texts(conn, root)
         base_dir = root.rstrip("/") + "/"
-        for sid, ts, data in conn.execute(QUERY_V2_TOOLS, (root, root + "/%")):
-            a = _action_from_tool(data, base_dir)
-            if a:
-                tools_by_session.setdefault(sid, []).append((ts, a))
-        for sid, ts, data in conn.execute(QUERY_LEGACY_TOOLS, (root, root + "/%")):
-            a = _action_from_tool(data, base_dir)
-            if a:
-                tools_by_session.setdefault(sid, []).append((ts, a))
+        tools = _load_actions(conn, root, base_dir)
 
         by_user_session: dict[str, list[dict]] = {}
         for rec in merged.values():
             by_user_session.setdefault(rec["session_id"], []).append(rec)
         for session_id, recs in by_user_session.items():
-            recs.sort(key=lambda r: r["time_ms"])
-            asst = sorted(asst_by_session.get(session_id, []))
-            tools = sorted(tools_by_session.get(session_id, []))
-            ai = ti = 0
-            for k, rec in enumerate(recs):
-                # avança textos/ações do agente em tempo <= desta mensagem
-                while ai < len(asst) and asst[ai][0] <= rec["time_ms"]:
-                    ai += 1
-                while ti < len(tools) and tools[ti][0] <= rec["time_ms"]:
-                    ti += 1
-                chunk: list[str] = []
-                acts: list[str] = []
-                seen_acts: set[str] = set()
-                next_ms = recs[k + 1]["time_ms"] if k + 1 < len(recs) else None
-                while ai < len(asst):
-                    ts, t = asst[ai]
-                    if next_ms is not None and ts >= next_ms:
-                        break
-                    chunk.append(t)
-                    ai += 1
-                while ti < len(tools):
-                    ts, a = tools[ti]
-                    if next_ms is not None and ts >= next_ms:
-                        break
-                    if a not in seen_acts and len(acts) < 8:
-                        seen_acts.add(a)
-                        acts.append(a)
-                    ti += 1
-                if chunk:
-                    rec["reply"] = _shorten_reply(" ".join(chunk))
-                rec["actions"] = acts
+            _pair_session(recs, asst.get(session_id, []), tools.get(session_id, []))
 
-        for rec in sorted(
-            merged.values(), key=lambda r: (r["time_ms"], r["session_id"])
-        ):
+        for rec in sorted(merged.values(), key=lambda r: (r["time_ms"], r["session_id"])):
             if rec["time_ms"] >= cutoff_ms:
                 yield rec
     finally:

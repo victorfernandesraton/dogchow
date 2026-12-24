@@ -14,6 +14,7 @@ from typing import TypedDict
 
 REPLY_LIMIT = 600
 ACTIONS_LIMIT = 6
+_MIN_HEADING_LEN = 4  # '# x' mínimo para virar regra no digest
 
 
 def _pair_block(m: dict) -> list[str]:
@@ -110,8 +111,7 @@ def render_digest(
 
     L: list[str] = [f"# chow digest — context onboarding: {repo_name}", ""]
     L.append(
-        f"_{len(pool)} curated interactions considered · generated "
-        f"{datetime.now():%Y-%m-%d %H:%M}_"
+        f"_{len(pool)} curated interactions considered · generated {datetime.now():%Y-%m-%d %H:%M}_"
     )
     L.append("")
     L.append("## Recent decisions (read these before acting)")
@@ -128,7 +128,9 @@ def render_digest(
     if agents.is_file():
         for line in agents.read_text(encoding="utf-8").splitlines():
             t = line.strip()
-            if t.startswith(("- ", "* ", "1. ")) or (t.startswith("#") and len(t) > 4):
+            is_bullet = t.startswith(("- ", "* ", "1. "))
+            is_heading = t.startswith("#") and len(t) > _MIN_HEADING_LEN
+            if is_bullet or is_heading:
                 L.append(f"- {t.lstrip('-*0123456789. ')}")
     else:
         L.append("_No AGENTS.md at the root._")
@@ -137,8 +139,8 @@ def render_digest(
     L.append("")
     subs = root / "repos.toml"
     if subs.is_file():
-        for line in subs.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
+        for raw in subs.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
             if line.startswith("dir = "):
                 L.append(f"- {line}")
     else:

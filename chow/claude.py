@@ -1,7 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Extrator de sessões do Claude Code (JSONL em ~/.claude/projects/<slug>).
-
-Cada linha é um evento JSON com ``cwd``, ``type`` ("user"/"assistant"),
-``timestamp`` ISO e ``message.content`` (string ou lista de blocos).
 
 Cada registro devolvido é uma **interação**: ``text`` (mensagem do usuário) +
 ``reply`` (texto do agente seguinte, truncado) + ``actions`` (resumo das
@@ -19,8 +17,20 @@ from pathlib import Path
 DEFAULT_PROJECTS = Path.home() / ".claude" / "projects"
 
 REPLY_LIMIT = 600
+MAX_ACTIONS = 8
 
 _ACTION_TOOLS = {"edit", "write", "bash", "task", "skill"}
+
+_SKIP_PREFIXES = (
+    "<command-name>",
+    "<command-message>",
+    "<local-command",
+    "<bash-input",
+    "<bash-stdout",
+    "Warmup",
+    "[Request interrupted",
+    "Caveat:",
+)
 
 
 def _truncate(text: str, limit: int = REPLY_LIMIT) -> str:
@@ -72,16 +82,85 @@ def _iso_to_ms(ts: object) -> int | None:
     return int(dt.timestamp() * 1000)
 
 
-_SKIP_PREFIXES = (
-    "<command-name>",
-    "<command-message>",
-    "<local-command",
-    "<bash-input",
-    "<bash-stdout",
-    "Warmup",
-    "[Request interrupted",
-    "Caveat:",
-)
+def _collect_actions(content: list, base_dir: str, pending: dict) -> None:
+    """Resumo de ações (tool_use) na resposta — só o que muda o mundo."""
+    for block in content:
+        if not isinstance(block, dict) or block.get("type") != "tool_use":
+            continue
+        action = _action_from_block(block, base_dir)
+        if not action or action in pending["actions"]:
+            continue
+        if len(pending["actions"]) < MAX_ACTIONS:
+            pending["actions"].append(action)
+
+
+def _interaction_from_user(
+    obj: dict, filename: str, root: str, root_prefix: str, cutoff_ms: int
+) -> dict | None:
+    """Linha user → interação nova (ou None se ruído/fora do escopo)."""
+    msg = obj.get("message")
+    if not isinstance(msg, dict) or msg.get("role") != "user":
+        return None
+    ts = _iso_to_ms(obj.get("timestamp"))
+    if ts is None or ts < cutoff_ms:
+        return None
+    cwd = obj.get("cwd")
+    if not isinstance(cwd, str):
+        return None
+    if cwd != root and not cwd.startswith(root_prefix):
+        return None  # fora do escopo analisado
+    text = _content_text(msg.get("content"))
+    if not text.strip() or text.lstrip().startswith(_SKIP_PREFIXES):
+        return None
+    return {
+        "source": "claude",
+        "session_id": obj.get("sessionId", filename),
+        "session_title": "",
+        "directory": cwd,
+        "time_ms": ts,
+        "text": text,
+        "reply": "",
+        "actions": [],
+    }
+
+
+def _feed_assistant(obj: dict, pending: dict) -> None:
+    """Linha assistant → reply (texto) + actions (tool_use) na interação."""
+    msg = obj.get("message")
+    if not isinstance(msg, dict):
+        return
+    text = _content_text(msg.get("content"))
+    if text.strip() and len(pending["reply"]) < REPLY_LIMIT:
+        pending["reply"] = _truncate((pending["reply"] + " " + text).strip())
+    content = msg.get("content")
+    if isinstance(content, list):
+        base_dir = pending["directory"].rstrip("/") + "/"
+        _collect_actions(content, base_dir, pending)
+
+
+def _extract_file(path: Path, root: str, cutoff_ms: int) -> Iterator[dict]:
+    """Percorre um .jsonl emitindo as interações em ordem."""
+    root_prefix = root.rstrip("/") + "/"
+    pending: dict | None = None
+    with path.open(encoding="utf-8", errors="replace") as fh:
+        for raw in fh:
+            line = raw.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            kind = obj.get("type")
+            if kind == "user" and not obj.get("isSidechain"):
+                if pending is not None:
+                    yield pending
+                    pending = None
+                pending = _interaction_from_user(obj, path.name, root, root_prefix, cutoff_ms)
+            elif kind == "assistant" and not obj.get("isSidechain") and pending:
+                _feed_assistant(obj, pending)
+    if pending is not None:
+        yield pending
 
 
 def extract_claude(
@@ -93,77 +172,8 @@ def extract_claude(
     base_projects = projects_dir or DEFAULT_PROJECTS
     if not base_projects.is_dir():
         return
-    root_prefix = root.rstrip("/") + "/"
     for project in sorted(base_projects.iterdir()):
         if not project.is_dir():
             continue
-        for f in sorted(project.glob("*.jsonl")):
-            pending: dict | None = None
-            with f.open(encoding="utf-8", errors="replace") as fh:
-                for line in fh:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        obj = json.loads(line)
-                    except json.JSONDecodeError:
-                        continue
-                    kind = obj.get("type")
-                    if kind == "user" and not obj.get("isSidechain"):
-                        if pending is not None:
-                            yield pending
-                            pending = None
-                        msg = obj.get("message")
-                        if not isinstance(msg, dict) or msg.get("role") != "user":
-                            continue
-                        ts = _iso_to_ms(obj.get("timestamp"))
-                        if ts is None or ts < cutoff_ms:
-                            continue
-                        cwd = obj.get("cwd")
-                        if not isinstance(cwd, str):
-                            continue
-                        if cwd != root and not cwd.startswith(root_prefix):
-                            continue  # fora do escopo analisado
-                        text = _content_text(msg.get("content"))
-                        if not text.strip() or text.lstrip().startswith(_SKIP_PREFIXES):
-                            continue
-                        pending = {
-                            "source": "claude",
-                            "session_id": obj.get("sessionId", f.name),
-                            "session_title": "",
-                            "directory": cwd,
-                            "time_ms": ts,
-                            "text": text,
-                            "reply": "",
-                            "actions": [],
-                        }
-                    elif (
-                        kind == "assistant"
-                        and not obj.get("isSidechain")
-                        and pending is not None
-                    ):
-                        msg = obj.get("message")
-                        if not isinstance(msg, dict):
-                            continue
-                        t = _content_text(msg.get("content"))
-                        if t.strip() and len(pending["reply"]) < REPLY_LIMIT:
-                            pending["reply"] = _truncate(
-                                (pending["reply"] + " " + t).strip()
-                            )
-                        content = msg.get("content")
-                        if isinstance(content, list):
-                            base_dir = pending["directory"].rstrip("/") + "/"
-                            for block in content:
-                                if (
-                                    isinstance(block, dict)
-                                    and block.get("type") == "tool_use"
-                                ):
-                                    a = _action_from_block(block, base_dir)
-                                    if (
-                                        a
-                                        and a not in pending["actions"]
-                                        and len(pending["actions"]) < 8
-                                    ):
-                                        pending["actions"].append(a)
-            if pending is not None:
-                yield pending
+        for path in sorted(project.glob("*.jsonl")):
+            yield from _extract_file(path, root, cutoff_ms)

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import re
 import tomllib
+from collections import Counter
 from dataclasses import dataclass, field
 from importlib import resources
 from pathlib import Path
@@ -88,8 +89,6 @@ class Lexicon:
         top_theme = max(theme_scores, key=lambda t: theme_scores[t])
         if theme_scores[top_theme] == 0.0:
             top_theme = None
-        from collections import Counter
-
         terms = Counter(t for ts in matched.values() for t in ts)
         return {
             "theme_scores": theme_scores,
@@ -135,12 +134,10 @@ def _read_toml(path: Path) -> dict:
     try:
         data = tomllib.loads(path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
-        raise SystemExit(f"lexicon inválido em {path}: {e}")
+        raise SystemExit(f"lexicon inválido em {path}: {e}") from e
     schema = data.get("schema", SUPPORTED_SCHEMA)
     if schema != SUPPORTED_SCHEMA:
-        raise SystemExit(
-            f"lexicon em {path} usa schema {schema!r}; suportado: {SUPPORTED_SCHEMA}"
-        )
+        raise SystemExit(f"lexicon em {path} usa schema {schema!r}; suportado: {SUPPORTED_SCHEMA}")
     return data
 
 

@@ -13,13 +13,14 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import __version__
 from .agentsdoc import inject as inject_agents_doc
 from .agentsdoc import render_snippet
-from .brief import render_report, write_report
+from .brief import ReportOptions, render_report, write_report
 from .claude import extract_claude
 from .dossier import render_digest
 from .evidence import (
@@ -73,12 +74,10 @@ def parse_since(value: str) -> tuple[int, str]:
         dt = datetime.fromisoformat(value)
         return int(dt.timestamp() * 1000), value
     except ValueError:
-        raise argparse.ArgumentTypeError(
-            _(
-                "invalid --since: {value!r} (use '90d', '12w', '6m', '1y' or "
-                "YYYY-MM-DD)"
-            ).format(value=value)
+        msg = _("invalid --since: {value!r} (use '90d', '12w', '6m', '1y' or YYYY-MM-DD)").format(
+            value=value
         )
+        raise argparse.ArgumentTypeError(msg) from None
 
 
 def _resolve_root(explicit: Path | None) -> Path:
@@ -93,8 +92,7 @@ def _add_analysis_args(p: argparse.ArgumentParser) -> None:
         type=Path,
         default=None,
         help=_(
-            "project root to analyze (default: git toplevel of cwd; "
-            "artifacts go to <root>/.chow/)"
+            "project root to analyze (default: git toplevel of cwd; artifacts go to <root>/.chow/)"
         ),
     )
     p.add_argument(
@@ -119,27 +117,19 @@ def _add_analysis_args(p: argparse.ArgumentParser) -> None:
         "--lang",
         choices=["auto", "pt", "en"],
         default="auto",
-        help=_(
-            "language of generated artifacts (default: auto = system "
-            "locale, via gettext)"
-        ),
+        help=_("language of generated artifacts (default: auto = system locale, via gettext)"),
     )
     p.add_argument(
         "--db",
         type=Path,
         default=None,
-        help=_(
-            "OpenCode DB path (default: $OPENCODE_DB or "
-            "~/.local/share/opencode/opencode.db)"
-        ),
+        help=_("OpenCode DB path (default: $OPENCODE_DB or ~/.local/share/opencode/opencode.db)"),
     )
     p.add_argument(
         "--claude-dir",
         type=Path,
         default=None,
-        help=_(
-            "Claude Code projects dir (default: $CLAUDE_PROJECTS or ~/.claude/projects)"
-        ),
+        help=_("Claude Code projects dir (default: $CLAUDE_PROJECTS or ~/.claude/projects)"),
     )
     p.add_argument(
         "--lexicon",
@@ -183,9 +173,7 @@ def _prepare(args):
         "claude": ["claude"],
     }[args.source]
     scope = resolve_scope(args.root, exclude)
-    lex = load_lexicon(
-        discover_lexicon_paths(args.root, getattr(args, "lexicon", None))
-    )
+    lex = load_lexicon(discover_lexicon_paths(args.root, getattr(args, "lexicon", None)))
     return cutoff_ms, since_desc, exclude, sources, scope, lex
 
 
@@ -215,20 +203,13 @@ def run_curate(args) -> int:
 
     curated_list = curated(interactions)
     report_path = out_dir / "report.md"
-    write_report(
-        curated_list,
-        args.root,
-        report_path,
-        lex=lex,
-        lang=args.lang,
-        title=f"{args.root.name} · {since_desc}",
-    )
+    options = ReportOptions(lang=args.lang, title=f"{args.root.name} · {since_desc}")
+    write_report(curated_list, args.root, report_path, lex=lex, options=options)
 
     noisy = len(interactions) - len(curated_list)
     print(
         _(
-            "Interactions: {total} (curated: {kept}, marked noisy: {noisy}) "
-            "· Sessions: {sessions}"
+            "Interactions: {total} (curated: {kept}, marked noisy: {noisy}) · Sessions: {sessions}"
         ).format(
             total=len(interactions),
             kept=len(curated_list),
@@ -286,9 +267,8 @@ def run_report(argv: list[str]) -> int:
         p.error(f"{src} {_('does not exist — run')} 'chow' {_('first.')}")
     interactions, _meta = load_interactions(src)
     lex = load_lexicon(discover_lexicon_paths(root, None))
-    text = render_report(
-        curated(interactions), root, lex=lex, group=args.group, dossier_cap=args.dossier
-    )
+    options = ReportOptions(lang=args.lang, group=args.group, dossier_cap=args.dossier)
+    text = render_report(curated(interactions), root, lex=lex, options=options)
     if args.stdout:
         sys.stdout.write(text)
         return 0
@@ -322,9 +302,7 @@ def run_digest(argv: list[str]) -> int:
         default=None,
         help=_("only interactions from the last N days"),
     )
-    p.add_argument(
-        "--max", type=int, default=15, help=_("max decisions embedded (default: 15)")
-    )
+    p.add_argument("--max", type=int, default=15, help=_("max decisions embedded (default: 15)"))
     p.add_argument("--stdout", action="store_true")
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
     args = p.parse_args(argv)
@@ -385,9 +363,7 @@ def run_evidence(argv: list[str]) -> int:
         help=_("min complaint_score (default: 2)"),
     )
     p.add_argument("--limit", type=int, default=0, help=_("max rows (0 = all)"))
-    p.add_argument(
-        "--out", type=Path, default=None, help=_("write to file instead of stdout")
-    )
+    p.add_argument("--out", type=Path, default=None, help=_("write to file instead of stdout"))
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
     args = p.parse_args(argv)
     set_lang(args.lang)
@@ -405,9 +381,7 @@ def run_evidence(argv: list[str]) -> int:
         m["complaint_score"] = m.get("complaint_score", 0)
         if m["complaint_score"] >= args.min_score:
             scored.append(m)
-    scored.sort(
-        key=lambda m: (-m["complaint_score"], m.get("date", ""), m.get("id", ""))
-    )
+    scored.sort(key=lambda m: (-m["complaint_score"], m.get("date", ""), m.get("id", "")))
     scored = filter_candidates(scored, theme=args.theme, repo=args.repo)
     if args.limit:
         scored = scored[: args.limit]
@@ -416,9 +390,7 @@ def run_evidence(argv: list[str]) -> int:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")
         print(
-            _("{n} evidence rows written to {path}").format(
-                n=len(scored), path=args.out.resolve()
-            )
+            _("{n} evidence rows written to {path}").format(n=len(scored), path=args.out.resolve())
         )
     else:
         sys.stdout.write(text)
@@ -461,9 +433,7 @@ def run_agents_doc(argv: list[str]) -> int:
         help=_("target file (default: <root>/AGENTS.md)"),
     )
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
-    p.add_argument(
-        "--dry-run", action="store_true", help=_("show the block without writing")
-    )
+    p.add_argument("--dry-run", action="store_true", help=_("show the block without writing"))
     args = p.parse_args(argv)
     set_lang(args.lang)
     root = _resolve_root(args.root)
@@ -473,9 +443,7 @@ def run_agents_doc(argv: list[str]) -> int:
         print(f"[dry-run] {_('target')}: {target}")
         return 0
     created, _snippet = inject_agents_doc(root, target)
-    print(
-        _("{}: {}").format(_("created") if created else _("updated"), target.resolve())
-    )
+    print(_("{}: {}").format(_("created") if created else _("updated"), target.resolve()))
     print(_("Block between <!-- chow:start --> and <!-- chow:end --> (idempotent)."))
     return 0
 
@@ -491,9 +459,7 @@ def run_clean(argv: list[str]) -> int:
         default=None,
         help=_("project root (default: git toplevel of cwd)"),
     )
-    p.add_argument(
-        "--dry-run", action="store_true", help=_("only show what would be removed")
-    )
+    p.add_argument("--dry-run", action="store_true", help=_("only show what would be removed"))
     args = p.parse_args(argv)
     root = _resolve_root(args.root)
     resdir = root / ".chow"
@@ -502,11 +468,7 @@ def run_clean(argv: list[str]) -> int:
         print(_("Nothing to clean in {path}").format(path=resdir))
         return 0
     for f in targets:
-        print(
-            ("{}: {}").format(
-                _("[dry-run] would remove") if args.dry_run else _("removed"), f
-            )
-        )
+        print(("{}: {}").format(_("[dry-run] would remove") if args.dry_run else _("removed"), f))
     if not args.dry_run:
         for f in targets:
             f.unlink()
@@ -523,8 +485,6 @@ def _uv_receipt_source() -> str | None:
     if not receipt.is_file():
         return None
     try:
-        import tomllib
-
         data = tomllib.loads(receipt.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
         return None
@@ -571,8 +531,10 @@ def run_upgrade(argv: list[str]) -> int:
         help=_("only show the install method and current version"),
     )
     args = p.parse_args(argv)
+    return _upgrade(args)
 
-    method, project = _detect_install()
+
+def _print_install_method(method: str, project: Path | None) -> int:
     print(_("Current version: chow {v}").format(v=__version__))
     if method == "uv":
         print(_("Install method: uv tool install dogchow"))
@@ -584,45 +546,63 @@ def run_upgrade(argv: list[str]) -> int:
         print(_("Install method: unknown"))
         print(_("Update manually: uv tool upgrade dogchow | pipx upgrade dogchow"))
         return 1
+    return 0
+
+
+def _upgrade_uv() -> int:
+    # uv tool upgrade só reinstala se a *versão* mudar; para código novo com
+    # mesma versão, reinstala direto da fonte original (receipt)
+    source = _uv_receipt_source()
+    if source:
+        rc = _run_stream(["uv", "tool", "install", "--reinstall", "--force", source])
+    else:
+        rc = _run_stream(["uv", "tool", "upgrade", "dogchow"])
+    if rc != 0:
+        print(_("Fallback: reinstall pointing at the current source:"))
+        print("  uv tool install --reinstall dogchow <path-or-url>")
+    return rc
+
+
+def _upgrade_pipx() -> int:
+    rc = _run_stream(["pipx", "upgrade", "dogchow"])
+    if rc != 0:
+        print(_("Fallback: pipx install --force dogchow <path-or-url>"))
+    return rc
+
+
+def _upgrade_source(project: Path) -> int:
+    has_remote = (
+        subprocess.run(
+            ["git", "-C", str(project), "remote", "get-url", "origin"],
+            capture_output=True,
+            check=False,
+        ).returncode
+        == 0
+    )
+    if has_remote:
+        rc = _run_stream(["git", "-C", str(project), "pull", "--ff-only"])
+        if rc != 0:
+            return rc
+    return _run_stream(["uv", "sync", "--project", str(project)])
+
+
+def _upgrade(args) -> int:
+    method, project = _detect_install()
+    rc = _print_install_method(method, project)
+    if rc != 0:
+        return rc
     if args.check:
         return 0
-
     if method == "uv":
-        source = _uv_receipt_source()
-        if source:
-            rc = _run_stream(
-                ["uv", "tool", "install", "--reinstall", "--force", source]
-            )
-        else:
-            rc = _run_stream(["uv", "tool", "upgrade", "dogchow"])
-        if rc != 0:
-            print(_("Fallback: reinstall pointing at the current source:"))
-            print("  uv tool install --reinstall dogchow <path-or-url>")
-            return rc
+        rc = _upgrade_uv()
     elif method == "pipx":
-        rc = _run_stream(["pipx", "upgrade", "dogchow"])
-        if rc != 0:
-            print(_("Fallback: pipx install --force dogchow <path-or-url>"))
-            return rc
+        rc = _upgrade_pipx()
     else:
         if project is None:
             return 1
-        has_remote = (
-            subprocess.run(
-                ["git", "-C", str(project), "remote", "get-url", "origin"],
-                capture_output=True,
-                check=False,
-            ).returncode
-            == 0
-        )
-        if has_remote:
-            rc = _run_stream(["git", "-C", str(project), "pull", "--ff-only"])
-            if rc != 0:
-                return rc
-        rc = _run_stream(["uv", "sync", "--project", str(project)])
-        if rc != 0:
-            return rc
-
+        rc = _upgrade_source(project)
+    if rc != 0:
+        return rc
     which = shutil.which("chow")
     if which:
         subprocess.run([which, "--version"], check=False)

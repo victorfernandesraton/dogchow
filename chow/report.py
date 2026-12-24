@@ -70,85 +70,67 @@ def _dedupe(msgs: list[dict]) -> list[dict]:
     return out
 
 
-def render_markdown(
-    msgs: list[dict],
-    candidates: list[dict],
-    scope: Scope,
-    args: dict,
-    lex: Lexicon | None = None,
-) -> str:
-    by_repo_msgs: Counter[str] = Counter(m["repo"] for m in msgs)
-    by_repo_cands: Counter[str] = Counter(m["repo"] for m in candidates)
-    by_theme_cands: Counter[str] = Counter(
-        m["top_theme"] for m in candidates if m["top_theme"]
-    )
-    by_month: Counter[str] = Counter(_fmt_date(m["time_ms"])[:7] for m in candidates)
+def _report_head(args: dict) -> list[str]:
+    return [
+        _("# Agent-session feedback analysis"),
+        "",
+        _("Generated on {when} by `chow`.").format(when=f"{datetime.now():%Y-%m-%d %H:%M}"),
+        "",
+        _("## Parameters"),
+        "",
+        _("- **Root:** `{root}`").format(root=args["root"]),
+        _("- **Window:** since {since}").format(since=args["since_desc"]),
+        _("- **Sources:** {sources}").format(sources=", ".join(args["sources"])),
+        _("- **Excluded:** {excluded}").format(excluded=", ".join(args["exclude"]) or "—"),
+        _("- **Complaint threshold:** {threshold}").format(threshold=args["threshold"]),
+        "",
+        _("## Summary"),
+        "",
+        _("- {n} sessions considered").format(n=args["n_sessions"]),
+        _("- {n} of your messages kept (after noise filtering)").format(n=len(args["msgs"])),
+        _("- **{n} candidates** for complaint / change request").format(n=len(args["candidates"])),
+        "",
+    ]
+
+
+def _ranking_lines(candidates: list[dict], lex: Lexicon | None, top: int) -> list[str]:
+    by_theme_cands: Counter[str] = Counter(m["top_theme"] for m in candidates if m["top_theme"])
     theme_terms: dict[str, Counter[str]] = defaultdict(Counter)
     for m in candidates:
         if m["top_theme"]:
             theme_terms[m["top_theme"]].update(m["matched_terms"])
-
-    lines: list[str] = []
-    lines.append(_("# Agent-session feedback analysis"))
-    lines.append("")
-    lines.append(
-        _("Generated on {when} by `chow`.").format(
-            when=f"{datetime.now():%Y-%m-%d %H:%M}"
-        )
-    )
-    lines.append("")
-    lines.append(_("## Parameters"))
-    lines.append("")
-    lines.append(_("- **Root:** `{root}`").format(root=scope.root))
-    lines.append(_("- **Window:** since {since}").format(since=args["since_desc"]))
-    lines.append(
-        _("- **Sources:** {sources}").format(sources=", ".join(args["sources"]))
-    )
-    lines.append(
-        _("- **Excluded:** {excluded}").format(
-            excluded=", ".join(args["exclude"]) or "—"
-        )
-    )
-    lines.append(
-        _("- **Complaint threshold:** {threshold}").format(threshold=args["threshold"])
-    )
-    lines.append("")
-    lines.append(_("## Summary"))
-    lines.append("")
-    lines.append(_("- {n} sessions considered").format(n=args["n_sessions"]))
-    lines.append(
-        _("- {n} of your messages kept (after noise filtering)").format(n=len(msgs))
-    )
-    lines.append(
-        _("- **{n} candidates** for complaint / change request").format(
-            n=len(candidates)
-        )
-    )
-    lines.append("")
-
-    # Ranking por tema
-    lines.append(_("## Ranking by theme"))
-    lines.append("")
-    lines.append(_("| # | Theme | Messages | Most common terms |"))
-    lines.append("|---|------|-----------|--------------------|")
-    themes_order = [t.name for t in lex.themes] if lex else []
+    themes_order = [t.name for t in lex.themes] if lex else sorted(by_theme_cands)
     ranked = sorted(themes_order, key=lambda t: -by_theme_cands[t])
+    lines = [
+        _("## Ranking by theme"),
+        "",
+        _("| # | Theme | Messages | Most common terms |"),
+        "|---|------|-----------|--------------------|",
+    ]
     for i, theme in enumerate(ranked, 1):
         terms = ", ".join(_(t) for t, _c in theme_terms[theme].most_common(6)) or "—"
-        display = theme_name(theme, lex)
-        lines.append(f"| {i} | {display} | {by_theme_cands[theme]} | {terms} |")
+        lines.append(f"| {i} | {theme_title(theme, lex)} | {by_theme_cands[theme]} | {terms} |")
     no_theme = sum(1 for m in candidates if not m["top_theme"])
     if no_theme:
         lines.append(f"| — | {_('no theme')} | {no_theme} | — |")
     lines.append("")
+    lines.extend(_theme_detail_lines(candidates, ranked, lex, top))
+    return lines
 
-    # Detalhe por tema
-    lines.append(_("## Theme detail"))
-    lines.append("")
+
+def _theme_detail_lines(
+    candidates: list[dict],
+    ranked: list[str],
+    lex: Lexicon | None,
+    top: int,
+) -> list[str]:
+    lines = [_("## Theme detail"), ""]
     for theme in ranked:
-        cands = [m for m in candidates if m["top_theme"] == theme]
-        cands.sort(key=lambda m: (-m["complaint_score"], -m["time_ms"]))
-        examples = _dedupe(cands)[: args["top"]]
+        cands = sorted(
+            (m for m in candidates if m["top_theme"] == theme),
+            key=lambda m: (-m["complaint_score"], -m["time_ms"]),
+        )
+        examples = _dedupe(cands)[:top]
         lines.append(f"### {theme_title(theme, lex)}")
         lines.append("")
         hint = theme_hint(theme, lex)
@@ -160,53 +142,79 @@ def render_markdown(
             lines.append("")
             continue
         for m in examples:
-            repo = display_name(m["repo"], scope)
-            title = m["session_title"] or m["session_id"]
+            title = m.get("session_title") or m["session_id"]
             lines.append(
-                f"- [{m.get('id', '')}] **{repo}** · {_fmt_date(m['time_ms'])} · "
+                f"- [{m.get('id', '')}] **{m['repo']}** · {_fmt_date(m['time_ms'])} · "
                 f"{_('session')} “{title}” · {_('complaint')} {m['complaint_score']}"
             )
             lines.append(f"  > “{_quote(m['text'])}”")
         lines.append("")
+    return lines
 
-    # Correções recorrentes
-    strong = [m for m in candidates if m["complaint_score"] >= args["threshold"] + 2]
-    strong.sort(key=lambda m: (-m["complaint_score"], -m["time_ms"]))
+
+def _recurring_lines(candidates: list[dict], threshold: float) -> list[str]:
+    strong = sorted(
+        (m for m in candidates if m["complaint_score"] >= threshold + 2),
+        key=lambda m: (-m["complaint_score"], -m["time_ms"]),
+    )
     strong = _dedupe(strong)[:10]
-    if strong:
-        lines.append(_("## Recurring corrections (high score)"))
-        lines.append("")
-        for m in strong:
-            repo = display_name(m["repo"], scope)
-            lines.append(
-                f"- [{m.get('id', '')}] **{repo}** · {_fmt_date(m['time_ms'])}"
-            )
-            lines.append(f"  > “{_quote(m['text'], 300)}”")
-        lines.append("")
-
-    # Por repo
-    lines.append(_("## By repository"))
+    if not strong:
+        return []
+    lines = [_("## Recurring corrections (high score)"), ""]
+    for m in strong:
+        lines.append(f"- [{m.get('id', '')}] **{m['repo']}** · {_fmt_date(m['time_ms'])}")
+        lines.append(f"  > “{_quote(m['text'], 300)}”")
     lines.append("")
-    lines.append(_("| Repository | Kept messages | Candidates |"))
-    lines.append("|-------------|--------------------|------------|")
-    for repo in sorted(
-        set(by_repo_msgs) | set(by_repo_cands), key=lambda r: -by_repo_cands[r]
-    ):
-        lines.append(
-            f"| {display_name(repo, scope)} | {by_repo_msgs[repo]} | {by_repo_cands[repo]} |"
-        )
+    return lines
+
+
+def _repos_lines(msgs: list[dict], candidates: list[dict], scope: Scope) -> list[str]:
+    by_repo_msgs: Counter[str] = Counter(m["repo"] for m in msgs)
+    by_repo_cands: Counter[str] = Counter(m["repo"] for m in candidates)
+    lines = [
+        _("## By repository"),
+        "",
+        _("| Repository | Kept messages | Candidates |"),
+        "|-------------|--------------------|------------|",
+    ]
+    lines.extend(
+        f"| {display_name(repo, scope)} | {by_repo_msgs[repo]} | {by_repo_cands[repo]} |"
+        for repo in sorted(set(by_repo_msgs) | set(by_repo_cands), key=lambda r: -by_repo_cands[r])
+    )
     lines.append("")
+    return lines
 
-    # Por mês
-    if by_month:
-        lines.append(_("## Monthly trend (candidates)"))
-        lines.append("")
-        lines.append(_("| Month | Candidates |"))
-        lines.append("|-----|------------|")
-        for month in sorted(by_month):
-            lines.append(f"| {month} | {by_month[month]} |")
-        lines.append("")
 
+def _monthly_lines(candidates: list[dict]) -> list[str]:
+    by_month: Counter[str] = Counter(_fmt_date(m["time_ms"])[:7] for m in candidates)
+    if not by_month:
+        return []
+    lines = [
+        _("## Monthly trend (candidates)"),
+        "",
+        _("| Month | Candidates |"),
+        "|-----|------------|",
+    ]
+    lines.extend(f"| {month} | {by_month[month]} |" for month in sorted(by_month))
+    lines.append("")
+    return lines
+
+
+def render_markdown(
+    msgs: list[dict],
+    candidates: list[dict],
+    scope: Scope,
+    args: dict,
+    lex: Lexicon | None = None,
+) -> str:
+    """Relatório da camada de sinais (temas/ranking), montado por seções."""
+    args = {**args, "root": scope.root, "msgs": msgs, "candidates": candidates}
+    lines: list[str] = []
+    lines.extend(_report_head(args))
+    lines.extend(_ranking_lines(candidates, lex, args["top"]))
+    lines.extend(_recurring_lines(candidates, args["threshold"]))
+    lines.extend(_repos_lines(msgs, candidates, scope))
+    lines.extend(_monthly_lines(candidates))
     return "\n".join(lines)
 
 

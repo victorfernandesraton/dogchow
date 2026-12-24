@@ -24,6 +24,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .i18n import _
+
 
 @dataclass
 class Scope:
@@ -50,6 +52,10 @@ def git_toplevel(start: Path) -> Path | None:
         p = p.parent
 
 
+_GIT_MODULES_DEPTH = 3  # .git/modules/<repo> → cand = parts[2]
+_WORKTREE_DEPTH = 2  # worktrees/<repo>/... → cand = parts[1]
+
+
 def _superproject_from_gitfile(root: Path) -> Path | None:
     g = root / ".git"
     if not g.is_file():
@@ -59,9 +65,9 @@ def _superproject_from_gitfile(root: Path) -> Path | None:
         return None
     gitdir = (root / m.group(1)).resolve()  # <super>/.git/modules/<nome>
     parts = gitdir.parents
-    # parents: [modules, .git, <super>]
-    if len(parts) >= 3 and parts[1].name == ".git":
-        return parts[2]
+    # parents: [modules, .git, <super>] — o superprojeto é o 3º nível acima
+    if len(parts) >= _GIT_MODULES_DEPTH and parts[1].name == ".git":
+        return parts[_GIT_MODULES_DEPTH - 1]
     return None
 
 
@@ -127,11 +133,7 @@ def resolve_scope(root: Path, exclude: list[str]) -> Scope:
     known.update(load_repos_toml(root))
     # subdiretórios de 1º nível existentes em disco cobrem repos fora dos dois
     for child in sorted(root.iterdir()):
-        if (
-            child.is_dir()
-            and not child.name.startswith(".")
-            and child.name not in known
-        ):
+        if child.is_dir() and not child.name.startswith(".") and child.name not in known:
             known[child.name] = child
     known = {k: v for k, v in known.items() if k not in excl}
     n_sub = len(gitmodules_paths(root))
@@ -144,6 +146,27 @@ def resolve_scope(root: Path, exclude: list[str]) -> Scope:
         n_submodules=n_sub,
         is_repo=True,
     )
+
+
+def _map_parts(parts: tuple[str, ...], scope: Scope) -> str | None:
+    """Componentes do caminho relativo → nome canônico do repo."""
+    if parts[0] == ".git":
+        # .git/modules/<repo>/<...> — o nome do submódulo é o 3º componente
+        if len(parts) >= _GIT_MODULES_DEPTH and parts[1] == "modules":
+            cand = parts[_GIT_MODULES_DEPTH - 1]
+        else:
+            return None
+    elif parts[0] == "worktrees":
+        # worktrees/<repo>/<slug>/<repo> — o repo é o 2º componente
+        if len(parts) >= _WORKTREE_DEPTH:
+            cand = parts[_WORKTREE_DEPTH - 1]
+        else:
+            return None
+    else:
+        cand = parts[0]
+    if cand in scope.names:
+        return cand
+    return None  # dir de 1º nível fora do escopo (excluído/desconhecido)
 
 
 def normalize_directory(path: str, scope: Scope) -> str | None:
@@ -163,25 +186,10 @@ def normalize_directory(path: str, scope: Scope) -> str | None:
     if scope.is_submodule:
         # root de submódulo: tudo sob ele é o próprio repo
         return "."
-    if parts[0] == ".git":
-        if len(parts) >= 3 and parts[1] == "modules":
-            cand = parts[2]
-        else:
-            return None
-    elif parts[0] == "worktrees":
-        if len(parts) >= 2:
-            cand = parts[1]
-        else:
-            return None
-    else:
-        cand = parts[0]
-    if cand in scope.names:
-        return cand
-    return None  # dir de 1º nível fora do escopo (excluído/desconhecido)
+    return _map_parts(parts, scope)
 
 
 def display_name(repo: str, scope: Scope) -> str:
-    from .i18n import _
 
     if repo == ".":
         return f"{scope.root.name} ({_('root')})"
@@ -189,13 +197,10 @@ def display_name(repo: str, scope: Scope) -> str:
 
 
 def describe_context(scope: Scope) -> str:
-    from .i18n import _
 
     if scope.is_submodule:
         if scope.superproject:
-            return _("submodule root (submodule of {super})").format(
-                super=scope.superproject
-            )
+            return _("submodule root (submodule of {super})").format(super=scope.superproject)
         return _("submodule root")
     if scope.is_repo and scope.n_submodules:
         return _("superproject with {n} submodules").format(n=scope.n_submodules)

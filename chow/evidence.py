@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+from io import StringIO
 from pathlib import Path
 
 COLUMNS = ["id", "date", "repo", "theme", "score", "terms", "text"]
@@ -41,10 +42,7 @@ def filter_candidates(
             m
             for m in out
             if m.get("top_theme")
-            and any(
-                w == m["top_theme"].lower() or w in m["top_theme"].lower()
-                for w in wanted
-            )
+            and any(w == m["top_theme"].lower() or w in m["top_theme"].lower() for w in wanted)
         ]
     if repo:
         wanted = [r.strip() for r in repo.split(",") if r.strip()]
@@ -55,26 +53,22 @@ def filter_candidates(
 
 
 def rows(candidates: list[dict]) -> list[list[str]]:
-    rows = []
-    for m in candidates:
-        rows.append(
-            [
-                m.get("id", ""),
-                m.get("date", ""),
-                m.get("repo", ""),
-                m.get("top_theme") or "",
-                str(m.get("complaint_score", "")),
-                "; ".join(m.get("matched_terms", [])),
-                clean_text(m.get("text", "")),
-            ]
-        )
-    return rows
+    return [
+        [
+            m.get("id", ""),
+            m.get("date", ""),
+            m.get("repo", ""),
+            m.get("top_theme") or "",
+            str(m.get("complaint_score", "")),
+            "; ".join(m.get("matched_terms", [])),
+            clean_text(m.get("text", "")),
+        ]
+        for m in candidates
+    ]
 
 
 def render(candidates: list[dict], fmt: str = "csv") -> str:
     """Renderiza a tabela de evidências como CSV ou TSV."""
-    from io import StringIO
-
     buf = StringIO()
     delim = "\t" if fmt == "tsv" else ","
     writer = csv.writer(

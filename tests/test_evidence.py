@@ -21,12 +21,8 @@ MSGS: list[dict] = [
 class TestEvidence(unittest.TestCase):
     def test_make_id_estavel(self):
         self.assertEqual(
-            make_id(
-                {"source": "opencode", "session_id": "s", "time_ms": 1, "text": "abc"}
-            ),
-            make_id(
-                {"source": "opencode", "session_id": "s", "time_ms": 1, "text": "abc"}
-            ),
+            make_id({"source": "opencode", "session_id": "s", "time_ms": 1, "text": "abc"}),
+            make_id({"source": "opencode", "session_id": "s", "time_ms": 1, "text": "abc"}),
         )
 
     def test_scoring_classifica_e_filtra(self):
@@ -54,12 +50,8 @@ class TestEvidence(unittest.TestCase):
                 "complaint_score": 5,
             },
         ]
-        self.assertEqual(
-            [c["id"] for c in filter_candidates(cands, theme="tests")], ["a1"]
-        )
-        self.assertEqual(
-            [c["id"] for c in filter_candidates(cands, repo="popapi")], ["b2"]
-        )
+        self.assertEqual([c["id"] for c in filter_candidates(cands, theme="tests")], ["a1"])
+        self.assertEqual([c["id"] for c in filter_candidates(cands, repo="popapi")], ["b2"])
         self.assertEqual([c["id"] for c in filter_candidates(cands, min_score=9)], [])
 
 

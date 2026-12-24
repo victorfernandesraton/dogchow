@@ -12,9 +12,7 @@ from chow.scope import normalize_directory, resolve_scope
 def _make_root(tmp: Path) -> Path:
     root = tmp / "proj"
     (root / ".git").mkdir(parents=True)  # superprojeto
-    (root / "repos.toml").write_text(
-        'version = 1\n[[repos]]\ndir = "popapi"\n', encoding="utf-8"
-    )
+    (root / "repos.toml").write_text('version = 1\n[[repos]]\ndir = "popapi"\n', encoding="utf-8")
     (root / "popapi").mkdir()
     (root / "app").mkdir()  # excluído por padrão
     sub = root / "popbff"
@@ -38,27 +36,21 @@ class TestScope(unittest.TestCase):
         self.assertEqual(sub.names, {"."})
 
     def test_normaliza_sessoes(self):
-        self.assertEqual(
-            normalize_directory(f"{self.root}/popapi", self.scope), "popapi"
-        )
+        self.assertEqual(normalize_directory(f"{self.root}/popapi", self.scope), "popapi")
         self.assertEqual(normalize_directory(f"{self.root}/app", self.scope), None)
         self.assertEqual(
             normalize_directory(f"{self.root}/.git/modules/popapi", self.scope),
             "popapi",
         )
         self.assertEqual(
-            normalize_directory(
-                f"{self.root}/worktrees/popapi/slug/popapi", self.scope
-            ),
+            normalize_directory(f"{self.root}/worktrees/popapi/slug/popapi", self.scope),
             "popapi",
         )
         self.assertEqual(normalize_directory(str(self.root), self.scope), ".")
 
     def test_submodulo_root_mapeia_tudo_para_raiz(self):
         sub_scope = resolve_scope(self.root / "popbff", exclude=[])
-        self.assertEqual(
-            normalize_directory(f"{self.root}/popbff/src/deep", sub_scope), "."
-        )
+        self.assertEqual(normalize_directory(f"{self.root}/popbff/src/deep", sub_scope), ".")
 
 
 class TestNoise(unittest.TestCase):
@@ -86,8 +78,6 @@ class TestNoise(unittest.TestCase):
 
 class TestLexiconMerge(unittest.TestCase):
     def test_camada_acumula_regra_e_novo_tema(self):
-        from tempfile import TemporaryDirectory
-
         with TemporaryDirectory() as tmp:
             layer = Path(tmp) / "layer.toml"
             layer.write_text(
@@ -112,8 +102,6 @@ class TestLexiconMerge(unittest.TestCase):
             self.assertEqual(tool.display.get("en"), "tool")
 
     def test_string_de_descricao_vira_somente_en(self):
-        from tempfile import TemporaryDirectory
-
         with TemporaryDirectory() as tmp:
             layer = Path(tmp) / "layer.toml"
             layer.write_text(

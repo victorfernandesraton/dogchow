@@ -52,9 +52,7 @@ class TestOpenCodeExtract(unittest.TestCase):
         # m_u1 existe no v2 e no legado com o mesmo texto: só 1 registro
         u1 = [r for r in self.recs if r["text"].startswith("nao cara")]
         self.assertEqual(len(u1), 1)
-        self.assertFalse(
-            "nada de mock, teste levantando o app nada de mock" in u1[0]["text"]
-        )
+        self.assertFalse("nada de mock, teste levantando o app nada de mock" in u1[0]["text"])
 
     def test_cutoff_filtra_por_tempo(self):
         recs = list(extract_opencode(self.root, cutoff_ms=1500, db_path=self.db))

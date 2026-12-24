@@ -19,8 +19,7 @@ END = "<!-- chow:end -->"
 def render_snippet(root: Path) -> str:
     lines = [
         START,
-        _("## chow — agent-session feedback (dogfooding) for {root}").format(
-            root=root.name),
+        _("## chow — agent-session feedback (dogfooding) for {root}").format(root=root.name),
         _(
             "`chow` mines this project's agent sessions (OpenCode/Claude Code) for the "
             "user's complaints and change requests, ranks them by theme and turns "
@@ -33,9 +32,7 @@ def render_snippet(root: Path) -> str:
             "`brief.md` (self-contained handoff prompt), `lexicon.generated.toml` "
             "(mined lexicon)."
         ),
-        _(
-            "- `chow update` — refresh everything from history (mine lexicon + report + brief)."
-        ),
+        _("- `chow update` — refresh everything from history (mine lexicon + report + brief)."),
         _(
             "- `chow brief [--theme T] [--repo R] --stdout` — scoped handoff prompt "
             "(example: `chow brief --theme testes --repo popapi --stdout`)."

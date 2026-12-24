@@ -2,20 +2,22 @@
 """Renderizador do relatório unificado do chow (report.md).
 
 Um único documento: tarefa de julgamento orgânico + taxonomia
-(doc/agentic/harness/code/nothing) + dossiê de interações (user + agent reply,
-por sessão) + referências. Sem heurística: a curadoria é encanamento, o
-julgamento é de leitura.
+(doc/agentic/harness/code/nothing) + estatísticas de dores recorrentes +
+dossiê de interações (user + agent reply, por sessão) + referências.
 """
 
 from __future__ import annotations
 
 from collections import Counter, defaultdict
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
 from .dossier import render_groups
 from .i18n import _, set_lang
 from .report import theme_title
+
+MIN_CANDIDATE_SCORE = 2.0  # limiar do complaint_score para estatísticas
 
 
 def _quote(text: str, limit: int = 240) -> str:
@@ -37,17 +39,9 @@ def _directives(candidates: list[dict], top_per_theme: int) -> dict[str, list[di
     for (theme, _k), msgs in groups.items():
         rep = max(msgs, key=lambda m: (m.get("complaint_score", 0), m.get("date", "")))
         repos = Counter(m["repo"] for m in msgs)
-        ids = [
-            m["id"]
-            for m in sorted(msgs, key=lambda m: -m.get("complaint_score", 0))[:3]
-        ]
+        ids = [m["id"] for m in sorted(msgs, key=lambda m: -m.get("complaint_score", 0))[:3]]
         per_theme[theme].append(
-            {
-                "text": _quote(rep["text"]),
-                "count": len(msgs),
-                "repos": repos,
-                "ids": ids,
-            }
+            {"text": _quote(rep["text"]), "count": len(msgs), "repos": repos, "ids": ids}
         )
     for theme, group in list(per_theme.items()):
         group.sort(key=lambda d: -d["count"])
@@ -55,63 +49,129 @@ def _directives(candidates: list[dict], top_per_theme: int) -> dict[str, list[di
     return per_theme
 
 
+@dataclass
+class ReportOptions:
+    """Opções de renderização do report.md."""
+
+    lang: str = "auto"
+    group: str = "session"
+    title: str | None = None
+    scope_desc: str | None = None
+    dossier_cap: int = 40
+    top_per_theme: int = 6
+
+
+def _score_interactions(curated: list[dict], lex) -> list[dict]:
+    """Score inline com o léxico (estatística, não julgamento)."""
+    empty = {
+        "top_theme": None,
+        "complaint_score": 0,
+        "matched_terms": [],
+        "theme_scores": {},
+    }
+    scored: list[dict] = []
+    for m in curated:
+        m2 = dict(m)
+        if lex:
+            m2.update(lex.score(m2.get("text", "")))
+        else:
+            m2.update(empty)
+        m2["complaint_score"] = m2.get("complaint_score", 0)
+        scored.append(m2)
+    return scored
+
+
+def _statistics_lines(
+    lex,
+    candidates: list[dict],
+    directives: dict[str, list[dict]],
+) -> list[str]:
+    """Ranking por tema + dores recorrentes com evidência."""
+    by_theme: Counter[str] = Counter(m["top_theme"] for m in candidates if m.get("top_theme"))
+    no_theme = sum(1 for m in candidates if not m.get("top_theme"))
+    L: list[str] = [
+        _("## Recurring pain points (statistics)"),
+        "",
+        _(
+            "*Computed automatically from the interactions below — "
+            "heuristic hints to prioritize your reading, not conclusions.*"
+        ),
+        "",
+        _("| Theme | Messages |"),
+        "|------|-----------|",
+    ]
+    themes_order = [t.name for t in lex.themes] if lex else sorted(by_theme)
+    L.extend(
+        f"| {theme_title(theme, lex)} | {by_theme[theme]} |"
+        for theme in sorted(themes_order, key=lambda t: -by_theme[t])
+    )
+    if no_theme:
+        L.append(f"| {_('no theme')} | {no_theme} |")
+    L.append("")
+    for theme in sorted(directives, key=lambda t: -by_theme[t]):
+        L.append(f"### {theme_title(theme, lex)}")
+        L.append("")
+        for d in directives[theme]:
+            repos = ", ".join(f"{r} ({n})" for r, n in d["repos"].most_common(3))
+            L.append(f"- “{d['text']}”")
+            L.append(
+                _("  {count}x · repos: {repos} · evidence: {evidence}").format(
+                    count=d["count"],
+                    repos=repos,
+                    evidence=" ".join(f"[{i}]" for i in d["ids"]),
+                )
+            )
+        L.append("")
+    return L
+
+
+def _interactions_lines(dossier: list[dict], opts: ReportOptions) -> list[str]:
+    """Dossiê embutido, agrupado por sessão (ou flat)."""
+    L: list[str] = [
+        _("## Interactions (curated, grouped by session)"),
+        "",
+        _("_Window: {title}_").format(title=opts.title or "—"),
+        "",
+    ]
+    if not dossier:
+        L.append(_("No interactions embedded (raise --dossier or run a fresh analysis)."))
+        L.append("")
+        return L
+    L.append(render_groups(dossier, group=opts.group))
+    L.append("")
+    return L
+
+
 def render_report(
     curated: list[dict],
     root: Path,
     lex=None,
-    top_per_theme: int = 6,
-    lang: str = "auto",
-    scope_desc: str | None = None,
-    dossier_cap: int = 40,
-    group: str = "session",
-    title: str | None = None,
+    options: ReportOptions | None = None,
 ) -> str:
     """Gera o report.md: material de julgamento orgânico, sem heurística."""
-    code = set_lang(lang)
+    opts = options or ReportOptions()
+    code = set_lang(opts.lang)
 
-    # dossiê embutido: as sessões mais recentes até o cap
-    dossier = sorted(curated, key=lambda m: -m.get("time_ms", 0))[:dossier_cap]
-
-    # estatísticas automáticas: score inline com o léxico de classificação
-    scored = []
-    for m in curated:
-        m2 = dict(m)
-        m2.update(
-            lex.score(m2.get("text", ""))
-            if lex
-            else {
-                "top_theme": None,
-                "complaint_score": 0,
-                "matched_terms": [],
-                "theme_scores": {},
-            }
-        )
-        m2["complaint_score"] = m2.get("complaint_score", 0)
-        scored.append(m2)
-    candidates = [m for m in scored if m["complaint_score"] >= 2.0]
+    scored = _score_interactions(curated, lex)
+    candidates = [m for m in scored if m["complaint_score"] >= MIN_CANDIDATE_SCORE]
     candidates.sort(key=lambda m: (-m["complaint_score"], -m.get("time_ms", 0)))
-    by_theme: Counter[str] = Counter(
-        m["top_theme"] for m in candidates if m.get("top_theme")
-    )
-    no_theme = sum(1 for m in candidates if not m.get("top_theme"))
-    directives = _directives(candidates, top_per_theme)
+    directives = _directives(candidates, opts.top_per_theme)
+    dossier = sorted(curated, key=lambda m: -m.get("time_ms", 0))[: opts.dossier_cap]
 
-    L = []
-    L.append(_("# chow report — from real interactions to rules, configs and harness"))
-    L.append("")
-    L.append(
+    L: list[str] = [
+        _("# chow report — from real interactions to rules, configs and harness"),
+        "",
         _(
-            "Generated by `chow` on {when} for project `{name}` (`{root}`). "
-            "Language: {lang}."
+            "Generated by `chow` on {when} for project `{name}` (`{root}`). Language: {lang}."
         ).format(
             when=f"{datetime.now():%Y-%m-%d %H:%M}",
             name=root.name,
             root=root,
             lang=code,
-        )
-    )
-    if scope_desc:
-        L.append(_("Scope: {scope}.").format(scope=scope_desc))
+        ),
+    ]
+    if opts.scope_desc:
+        L.append(_("Scope: {scope}.").format(scope=opts.scope_desc))
     L.append("")
     L.append(
         _(
@@ -122,148 +182,82 @@ def render_report(
         )
     )
     L.append("")
-    L.append(_("## How to use this report"))
-    L.append("")
-    L.append(
-        _(
-            "This tool does not classify anything for you: chow curates the "
-            "material and the judgment is organic — yours, reading the real "
-            "interactions. Below: the **interaction dossier** (user + agent "
-            "reply pairs) for your own reading."
-        )
+    L.extend(
+        [
+            _("## How to use this report"),
+            "",
+            _(
+                "This tool does not classify anything for you: chow curates the "
+                "material and the judgment is organic — yours, reading the real "
+                "interactions. Below: the **interaction dossier** (user + agent "
+                "reply pairs) for your own reading."
+            ),
+            "",
+            _(
+                "1. **Read the interactions** in the dossier below — always the "
+                "pair (what the user said + what the agent did), never the "
+                "user's line alone."
+            ),
+            _(
+                "2. **Judge organically**: for each finding, decide its category "
+                "using the taxonomy below (doc / agentic / harness / code / "
+                "nothing), citing the interaction id."
+            ),
+            _(
+                "3. **First, clarify your plan**: for each finding you intend to "
+                "apply, state the target file and the exact wording you will "
+                "add or change. **Do not edit anything yet.**"
+            ),
+            _(
+                "4. **Wait for the user's explicit approval** before making any "
+                "change; adjust the plan as they respond."
+            ),
+            _(
+                "5. **Do not soften, generalize or invent**: every finding is "
+                "backed by real quotes (ids, dates and repos embedded). If a "
+                "finding conflicts with a documented decision, flag the "
+                "conflict instead of silently dropping it."
+            ),
+            "",
+            _("## Judgment taxonomy: what each category means"),
+            "",
+            _(
+                "- **doc** — written rules and conventions for humans and agents: "
+                "AGENTS.md/CLAUDE.md, `docs/agents/*.md`, instructional skills "
+                "(.md). Lives in the analyzed repo; doc-only → direct commit to "
+                "the base branch."
+            ),
+            _(
+                "- **agentic** — agent behavior and instructions: agent prompts, "
+                "subagent definitions, behavioral rules inside skills, agent "
+                "permissions policy. Lives in the harness config / `.agents/`, "
+                "affects how the AI acts on this repo."
+            ),
+            _(
+                "- **harness** — the AI tooling itself: OpenCode/Claude Code "
+                "config, plugins, MCP servers, models, keybinds, global "
+                "permissions. Lives in `~/.config/opencode` / `opencode.jsonc`; "
+                "affects every repo, so propose it as config, not repo rule."
+            ),
+            _(
+                "- **code** — changes to the project's own source: features, "
+                "refactors, migrations. Follows the repo's process (own branch + "
+                "PR, deploy order for cross-service contracts)."
+            ),
+            _(
+                "- **nothing** — one-off incident or task-specific instruction: "
+                "note it in the plan, do not propose."
+            ),
+            _(
+                "*Litmus test: affects how the AI acts on THIS repo → doc or "
+                "agentic; affects the tooling across repos → harness; changes "
+                "the software being built → code.*"
+            ),
+            "",
+        ]
     )
-    L.append("")
-    L.append(
-        _(
-            "1. **Read the interactions** in the dossier below — always the "
-            "pair (what the user said + what the agent did), never the "
-            "user's line alone."
-        )
-    )
-    L.append(
-        _(
-            "2. **Judge organically**: for each finding, decide its category "
-            "using the taxonomy below (doc / agentic / harness / code / "
-            "nothing), citing the interaction id."
-        )
-    )
-    L.append(
-        _(
-            "3. **First, clarify your plan**: for each finding you intend to "
-            "apply, state the target file and the exact wording you will "
-            "add or change. **Do not edit anything yet.**"
-        )
-    )
-    L.append(
-        _(
-            "4. **Wait for the user's explicit approval** before making any "
-            "change; adjust the plan as they respond."
-        )
-    )
-    L.append(
-        _(
-            "5. **Do not soften, generalize or invent**: every finding is "
-            "backed by real quotes (ids, dates and repos embedded). If a "
-            "finding conflicts with a documented decision, flag the "
-            "conflict instead of silently dropping it."
-        )
-    )
-    L.append("")
-
-    L.append(_("## Judgment taxonomy: what each category means"))
-    L.append("")
-    L.append(
-        _(
-            "- **doc** — written rules and conventions for humans and agents: "
-            "AGENTS.md/CLAUDE.md, `docs/agents/*.md`, instructional skills "
-            "(.md). Lives in the analyzed repo; doc-only → direct commit to "
-            "the base branch."
-        )
-    )
-    L.append(
-        _(
-            "- **agentic** — agent behavior and instructions: agent prompts, "
-            "subagent definitions, behavioral rules inside skills, agent "
-            "permissions policy. Lives in the harness config / `.agents/`, "
-            "affects how the AI acts on this repo."
-        )
-    )
-    L.append(
-        _(
-            "- **harness** — the AI tooling itself: OpenCode/Claude Code "
-            "config, plugins, MCP servers, models, keybinds, global "
-            "permissions. Lives in `~/.config/opencode` / `opencode.jsonc`; "
-            "affects every repo, so propose it as config, not repo rule."
-        )
-    )
-    L.append(
-        _(
-            "- **code** — changes to the project's own source: features, "
-            "refactors, migrations. Follows the repo's process (own branch + "
-            "PR, deploy order for cross-service contracts)."
-        )
-    )
-    L.append(
-        _(
-            "- **nothing** — one-off incident or task-specific instruction: "
-            "note it in the plan, do not propose."
-        )
-    )
-    L.append(
-        _(
-            "*Litmus test: affects how the AI acts on THIS repo → doc or "
-            "agentic; affects the tooling across repos → harness; changes "
-            "the software being built → code.*"
-        )
-    )
-    L.append("")
-
-    L.append(_("## Recurring pain points (statistics)"))
-    L.append("")
-    L.append(
-        _(
-            "*Computed automatically from the interactions below — "
-            "heuristic hints to prioritize your reading, not conclusions.*"
-        )
-    )
-    L.append("")
-    ranked = sorted(directives, key=lambda t: -by_theme[t])
-    L.append(_("| Theme | Messages |"))
-    L.append("|------|-----------|")
-    themes_order = [t.name for t in lex.themes] if lex else sorted(by_theme)
-    for theme in sorted(themes_order, key=lambda t: -by_theme[t]):
-        L.append(f"| {theme_title(theme, lex)} | {by_theme[theme]} |")
-    if no_theme:
-        L.append(f"| {_('no theme')} | {no_theme} |")
-    L.append("")
-    for theme in ranked:
-        L.append(f"### {theme_title(theme, lex)}")
-        L.append("")
-        for d in directives[theme]:
-            repos = ", ".join(f"{r} ({n})" for r, n in d["repos"].most_common(3))
-            L.append(f"- “{d['text']}”")
-            L.append(
-                _("  {count}× · repos: {repos} · evidence: {evidence}").format(
-                    count=d["count"],
-                    repos=repos,
-                    evidence=" ".join(f"[{i}]" for i in d["ids"]),
-                )
-            )
-        L.append("")
-
-    L.append(_("## Interactions (curated, grouped by session)"))
-    L.append("")
-    L.append(_("_Window: {title}_").format(title=title or "—"))
-    L.append("")
-    if not dossier:
-        L.append(
-            _("No interactions embedded (raise --dossier or run a fresh analysis).")
-        )
-        L.append("")
-    else:
-        L.append(render_groups(dossier, group=group))
-        L.append("")
-
+    L.extend(_statistics_lines(lex, candidates, directives))
+    L.extend(_interactions_lines(dossier, opts))
     L.append(
         _(
             "Optional references in the same folder: `interactions.json` "
@@ -271,12 +265,7 @@ def render_report(
         )
     )
     L.append("")
-    L.append(
-        _(
-            "When done, report the files changed and the findings applied "
-            "(cite them by id)."
-        )
-    )
+    L.append(_("When done, report the files changed and the findings applied (cite them by id)."))
     L.append("")
     return "\n".join(L)
 
@@ -286,12 +275,7 @@ def write_report(
     root: Path,
     out: Path,
     lex=None,
-    lang: str = "auto",
-    group: str = "session",
-    title: str | None = None,
+    options: ReportOptions | None = None,
 ) -> Path:
-    out.write_text(
-        render_report(curated, root, lex=lex, lang=lang, group=group, title=title),
-        encoding="utf-8",
-    )
+    out.write_text(render_report(curated, root, lex=lex, options=options), encoding="utf-8")
     return out

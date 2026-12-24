@@ -45,9 +45,7 @@ def write_interactions(
                 "session_title": m.get("session_title", ""),
                 "repo": m.get("repo", ""),
                 "directory": m.get("directory", ""),
-                "date": datetime.fromtimestamp(m["time_ms"] / 1000).strftime(
-                    "%Y-%m-%d"
-                ),
+                "date": datetime.fromtimestamp(m["time_ms"] / 1000).strftime("%Y-%m-%d"),
                 "time_ms": m["time_ms"],
                 "text": m.get("text", ""),
                 "reply": m.get("reply", ""),
@@ -62,9 +60,7 @@ def write_interactions(
 
 def load_interactions(path: Path) -> tuple[list[dict], dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    return data.get("interactions", []), {
-        k: v for k, v in data.items() if k != "interactions"
-    }
+    return data.get("interactions", []), {k: v for k, v in data.items() if k != "interactions"}
 
 
 def curated(interactions: list[dict]) -> list[dict]:

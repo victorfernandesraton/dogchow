@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from chow.brief import render_report
+from chow.brief import ReportOptions, render_report
 from chow.lexicon import default_lexicon_path, load_lexicon
 
 CURATED = [
@@ -43,15 +43,8 @@ class TestReport(unittest.TestCase):
         self._tmp.cleanup()
 
     def _render(self, group="session", cap=40):
-        return render_report(
-            CURATED,
-            self.root,
-            lex=self.lex,
-            top_per_theme=6,
-            lang="en",
-            group=group,
-            dossier_cap=cap,
-        )
+        opts = ReportOptions(top_per_theme=6, lang="en", group=group, dossier_cap=cap)
+        return render_report(CURATED, self.root, lex=self.lex, options=opts)
 
     def test_taxonomia_presente(self):
         text = self._render()

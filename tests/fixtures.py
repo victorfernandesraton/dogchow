@@ -252,5 +252,5 @@ def make_claude_jsonl(path: Path) -> Path:
         },
     ]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(json.dumps(l) for l in lines), encoding="utf-8")
+    path.write_text("\n".join(json.dumps(entry) for entry in lines), encoding="utf-8")
     return path

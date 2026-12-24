@@ -23,3 +23,15 @@ dev = [
     "ruff>=0.17.8",
     "ty>=1.5.0",
 ]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# ARG (argumentos não usados) por padrão — já pegou o bug real do extrator
+# Claude que devolvia interações de qualquer projeto
+select = ["E", "F", "W", "I", "B", "UP", "PERF", "RUF", "ARG", "PL"]
+# exceções por arquivo (config, não skip por linha): valores esperados em
+# asserts são auto-documentados — PLR2004 não ajuda em testes
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["PLR2004"]
