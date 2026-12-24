@@ -173,7 +173,8 @@ def _load_users_v2(conn: sqlite3.Connection, root: str) -> dict[str, dict]:
 
 def _load_users_legacy(conn: sqlite3.Connection, root: str, merged: dict[str, dict]) -> None:
     for sid, directory, title, mid, mts, data in conn.execute(
-        QUERY_LEGACY_USER, (root, root + "/%")
+        QUERY_LEGACY_USER,
+        (root, root + "/%"),
     ):
         text = _user_text(data)
         if not text.strip() or mid in merged:

@@ -184,7 +184,7 @@ def make_opencode_db(path: Path, directory: str = "/tmp/proj") -> Path:
                 {
                     "type": "text",
                     "text": "nao cara vamos la de novo, nada de mock, teste levantando o app",
-                }
+                },
             ),
         ),
     )

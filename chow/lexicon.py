@@ -148,7 +148,7 @@ def _load_layer(data: dict, lex: Lexicon) -> None:
             Rule(
                 weight=float(r.get("weight", 1.0)),
                 pattern=_compile(r["pattern"]),
-            )
+            ),
         )
     # themes: merge por nome
     for t in data.get("theme", []):
@@ -180,7 +180,7 @@ def _load_layer(data: dict, lex: Lexicon) -> None:
                     weight=float(r.get("weight", 1.0)),
                     pattern=_compile(r["pattern"]),
                     label=r.get("label", ""),
-                )
+                ),
             )
     # noise: acumula listas, sobrescreve escalares
     noise = data.get("noise", {})

@@ -18,7 +18,4 @@ def is_noise(text: str, lex: Lexicon) -> bool:
         return True
     if len(norm) < lex.noise.min_len:
         return True
-    for pat in lex.noise.patterns:
-        if pat.search(norm):
-            return True
-    return False
+    return any(pat.search(norm) for pat in lex.noise.patterns)

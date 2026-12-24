@@ -119,10 +119,12 @@ class TestDigest(unittest.TestCase):
         root = self._tmp_dir / "proj"
         (root / ".git").mkdir(parents=True)
         (root / "AGENTS.md").write_text(
-            "# Regras\n- nada de mock, teste levanta o app\n", encoding="utf-8"
+            "# Regras\n- nada de mock, teste levanta o app\n",
+            encoding="utf-8",
         )
         (root / "repos.toml").write_text(
-            'version = 1\n[[repos]]\ndir = "popbff"\n', encoding="utf-8"
+            'version = 1\n[[repos]]\ndir = "popbff"\n',
+            encoding="utf-8",
         )
         return root
 

@@ -57,7 +57,7 @@ def render_groups(
                     "dates": f"{dates[0]}…{dates[-1]}" if len(dates) > 1 else dates[0],
                     "msgs": msgs,
                     "last_ms": msgs[-1].get("time_ms", 0),
-                }
+                },
             )
         ordered.sort(key=lambda s: s["last_ms"], reverse=True)
         L: list[str] = []
@@ -97,7 +97,7 @@ def render_digest(
     max_decisions: int = 15,
 ) -> str:
     """Digest de onboarding: contexto mínimo para uma sessão nova neste repo."""
-    now_ms = datetime.now().timestamp() * 1000
+    now_ms = datetime.now().astimezone().timestamp() * 1000
     pool = interactions
     if repo and repo != ".":
         pool = [m for m in pool if m.get("repo") == repo]
@@ -111,7 +111,7 @@ def render_digest(
 
     L: list[str] = [f"# chow digest — context onboarding: {repo_name}", ""]
     L.append(
-        f"_{len(pool)} curated interactions considered · generated {datetime.now():%Y-%m-%d %H:%M}_"
+        f"_{len(pool)} curated interactions considered · generated {datetime.now().astimezone():%Y-%m-%d %H:%M}_",
     )
     L.append("")
     L.append("## Recent decisions (read these before acting)")

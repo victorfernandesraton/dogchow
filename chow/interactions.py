@@ -26,11 +26,14 @@ def mark_noise(interactions: list[dict], lex: Lexicon) -> int:
 
 
 def write_interactions(
-    path: Path, interactions: list[dict], scope: Scope, cutoff_desc: str = ""
+    path: Path,
+    interactions: list[dict],
+    scope: Scope,
+    cutoff_desc: str = "",
 ) -> None:
     payload = {
         "schema": 2,
-        "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "generated": datetime.now().astimezone().strftime("%Y-%m-%d %H:%M"),
         "window": cutoff_desc,
         "root": str(scope.root),
         "counts": {
@@ -45,7 +48,9 @@ def write_interactions(
                 "session_title": m.get("session_title", ""),
                 "repo": m.get("repo", ""),
                 "directory": m.get("directory", ""),
-                "date": datetime.fromtimestamp(m["time_ms"] / 1000).strftime("%Y-%m-%d"),
+                "date": datetime.fromtimestamp(m["time_ms"] / 1000)
+                .astimezone()
+                .strftime("%Y-%m-%d"),
                 "time_ms": m["time_ms"],
                 "text": m.get("text", ""),
                 "reply": m.get("reply", ""),

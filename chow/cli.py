@@ -68,14 +68,14 @@ def parse_since(value: str) -> tuple[int, str]:
             "m": timedelta(days=n * 30),
             "y": timedelta(days=n * 365),
         }[unit]
-        dt = datetime.now() - delta
+        dt = datetime.now().astimezone() - delta
         return int(dt.timestamp() * 1000), f"{n}{unit} ({dt:%Y-%m-%d})"
     try:
         dt = datetime.fromisoformat(value)
         return int(dt.timestamp() * 1000), value
     except ValueError:
         msg = _("invalid --since: {value!r} (use '90d', '12w', '6m', '1y' or YYYY-MM-DD)").format(
-            value=value
+            value=value,
         )
         raise argparse.ArgumentTypeError(msg) from None
 
@@ -92,7 +92,7 @@ def _add_analysis_args(p: argparse.ArgumentParser) -> None:
         type=Path,
         default=None,
         help=_(
-            "project root to analyze (default: git toplevel of cwd; artifacts go to <root>/.chow/)"
+            "project root to analyze (default: git toplevel of cwd; artifacts go to <root>/.chow/)",
         ),
     )
     p.add_argument(
@@ -137,7 +137,7 @@ def _add_analysis_args(p: argparse.ArgumentParser) -> None:
         default=None,
         help=_(
             "TOML lexicon to extend/override (on top of: package, "
-            "~/.config/chow/ and <root>/.chow.toml)"
+            "~/.config/chow/ and <root>/.chow.toml)",
         ),
     )
 
@@ -148,7 +148,7 @@ def _extract_messages(args, scope, cutoff_ms: int, sources: list[str]) -> list[d
         db = (
             args.db
             or Path(
-                os.environ.get("OPENCODE_DB", "~/.local/share/opencode/opencode.db")
+                os.environ.get("OPENCODE_DB", "~/.local/share/opencode/opencode.db"),
             ).expanduser()
         )
         raw.extend(extract_opencode(str(scope.root), cutoff_ms, db))
@@ -209,13 +209,13 @@ def run_curate(args) -> int:
     noisy = len(interactions) - len(curated_list)
     print(
         _(
-            "Interactions: {total} (curated: {kept}, marked noisy: {noisy}) · Sessions: {sessions}"
+            "Interactions: {total} (curated: {kept}, marked noisy: {noisy}) · Sessions: {sessions}",
         ).format(
             total=len(interactions),
             kept=len(curated_list),
             noisy=noisy,
             sessions=len({m.get("session_id") for m in interactions}),
-        )
+        ),
     )
     print()
     print(_("Report: {path}").format(path=report_path.resolve()))
@@ -231,7 +231,7 @@ def run_report(argv: list[str]) -> int:
         prog="chow report",
         description=_(
             "Regenerate/print report.md — the single judgment "
-            "document (task, taxonomy, interactions)."
+            "document (task, taxonomy, interactions).",
         ),
     )
     p.add_argument("--root", type=Path, default=None)
@@ -285,7 +285,7 @@ def run_digest(argv: list[str]) -> int:
         description=_(
             "Context onboarding for a session in a repo: recent curated "
             "decisions, rules already adopted (AGENTS.md) and stack "
-            "neighbours. Print or write digest.md."
+            "neighbours. Print or write digest.md.",
         ),
     )
     p.add_argument(
@@ -338,7 +338,7 @@ def run_evidence(argv: list[str]) -> int:
         prog="chow evidence",
         description=_(
             "Filterable evidence table (csv/tsv) — scores interactions "
-            "with the signal layer; cite evidence by `id`."
+            "with the signal layer; cite evidence by `id`.",
         ),
     )
     p.add_argument("--root", type=Path, default=None)
@@ -390,7 +390,7 @@ def run_evidence(argv: list[str]) -> int:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")
         print(
-            _("{n} evidence rows written to {path}").format(n=len(scored), path=args.out.resolve())
+            _("{n} evidence rows written to {path}").format(n=len(scored), path=args.out.resolve()),
         )
     else:
         sys.stdout.write(text)
@@ -399,7 +399,8 @@ def run_evidence(argv: list[str]) -> int:
 
 def run_init(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
-        prog="chow init", description=_("Copy the bundled lexicon.toml for editing.")
+        prog="chow init",
+        description=_("Copy the bundled lexicon.toml for editing."),
     )
     p.add_argument(
         "out",
@@ -422,7 +423,7 @@ def run_agents_doc(argv: list[str]) -> int:
         prog="chow init-agents",
         description=_(
             "Insert/update (idempotently, between markers) a block "
-            "documenting chow in the project's AGENTS.md."
+            "documenting chow in the project's AGENTS.md.",
         ),
     )
     p.add_argument("--root", type=Path, default=None)
@@ -522,7 +523,7 @@ def run_upgrade(argv: list[str]) -> int:
         prog="chow upgrade",
         description=_(
             "Update chow itself (detects whether it was installed via "
-            "uv tool, pipx or is running from its own repo)."
+            "uv tool, pipx or is running from its own repo).",
         ),
     )
     p.add_argument(
@@ -617,7 +618,7 @@ def build_parser() -> argparse.ArgumentParser:
         _(
             "Run `chow <command> --help` for details on each command. "
             "With no command, `chow` curates: interactions.json + "
-            "dossier.md + brief.md."
+            "dossier.md + brief.md.",
         ),
     ]
     p = argparse.ArgumentParser(
@@ -627,7 +628,7 @@ def build_parser() -> argparse.ArgumentParser:
             "interactions (user + agent reply + actions) into a "
             "self-contained dossier — the judgment of what becomes "
             "rule, agent instruction, harness config or code is "
-            "organic (no heuristics)."
+            "organic (no heuristics).",
         ),
         epilog="\n".join(epilog_lines),
         formatter_class=argparse.RawDescriptionHelpFormatter,

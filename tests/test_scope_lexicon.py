@@ -69,7 +69,7 @@ class TestNoise(unittest.TestCase):
             is_noise(
                 "nao cara vamos la de novo, nada de mock, teste levantando o app",
                 self.lex,
-            )
+            ),
         )
 
     def test_curta_sem_conteudo_e_ruido(self):

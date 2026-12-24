@@ -30,5 +30,6 @@ line-length = 100
 [tool.ruff.lint]
 # ARG (argumentos não usados) por padrão — já pegou o bug real do extrator
 # Claude que devolvia interações de qualquer projeto
-select = ["E", "F", "W", "I", "B", "UP", "PERF", "RUF", "ARG", "PL"]
+select = ["E", "F", "W", "I", "B", "UP", "PERF", "RUF", "ARG", "PL", "DTZ",
+          "SIM", "C4", "RET", "COM"]
 

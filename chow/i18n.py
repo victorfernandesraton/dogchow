@@ -60,7 +60,10 @@ def set_lang(lang: str | None = "auto") -> str:
     code = resolve_lang(lang)
     _state.current = "pt" if code.startswith("pt") else "en"
     _state.translation = gettext.translation(
-        _DOMAIN, localedir=str(LOCALE_DIR), languages=[code], fallback=True
+        _DOMAIN,
+        localedir=str(LOCALE_DIR),
+        languages=[code],
+        fallback=True,
     )
     return code
 

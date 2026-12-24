@@ -48,7 +48,7 @@ def theme_hint(theme: str, lex: Lexicon | None = None) -> str:
 
 
 def _fmt_date(ms: int) -> str:
-    return datetime.fromtimestamp(ms / 1000).strftime("%Y-%m-%d")
+    return datetime.fromtimestamp(ms / 1000).astimezone().strftime("%Y-%m-%d")
 
 
 def _quote(text: str, limit: int = 400) -> str:
@@ -74,7 +74,9 @@ def _report_head(args: dict) -> list[str]:
     return [
         _("# Agent-session feedback analysis"),
         "",
-        _("Generated on {when} by `chow`.").format(when=f"{datetime.now():%Y-%m-%d %H:%M}"),
+        _("Generated on {when} by `chow`.").format(
+            when=f"{datetime.now().astimezone():%Y-%m-%d %H:%M}",
+        ),
         "",
         _("## Parameters"),
         "",
@@ -145,7 +147,7 @@ def _theme_detail_lines(
             title = m.get("session_title") or m["session_id"]
             lines.append(
                 f"- [{m.get('id', '')}] **{m['repo']}** · {_fmt_date(m['time_ms'])} · "
-                f"{_('session')} “{title}” · {_('complaint')} {m['complaint_score']}"
+                f"{_('session')} “{title}” · {_('complaint')} {m['complaint_score']}",
             )
             lines.append(f"  > “{_quote(m['text'])}”")
         lines.append("")

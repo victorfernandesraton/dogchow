@@ -95,7 +95,11 @@ def _collect_actions(content: list, base_dir: str, pending: dict) -> None:
 
 
 def _interaction_from_user(
-    obj: dict, filename: str, root: str, root_prefix: str, cutoff_ms: int
+    obj: dict,
+    filename: str,
+    root: str,
+    root_prefix: str,
+    cutoff_ms: int,
 ) -> dict | None:
     """Linha user → interação nova (ou None se ruído/fora do escopo)."""
     msg = obj.get("message")
