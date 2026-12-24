@@ -21,7 +21,7 @@ from .mine import mine_lexicon
 from .noise import is_noise
 from .opencode import extract_opencode
 from .report import render_markdown, write_json
-from .scope import normalize_directory, resolve_scope
+from .scope import describe_context, git_toplevel, normalize_directory, resolve_scope
 
 __version__ = "0.2.0"
 
@@ -52,8 +52,9 @@ def build_parser() -> argparse.ArgumentParser:
         "e pedidos de mudança do usuário por tema. Regras em TOML — veja "
         "`session-feedback init` para gerar um léxico editável.",
     )
-    p.add_argument("--root", type=Path, default=Path.cwd(),
-                   help="raiz do projeto a analisar (default: cwd)")
+    p.add_argument("--root", type=Path, default=None,
+                   help="raiz do projeto a analisar (default: toplevel do git do cwd; "
+                        "os resultados vão para <root>/results/)")
     p.add_argument("--since", type=str, default="90d",
                    help="janela: '90d', '12w', '6m', '1y' ou YYYY-MM-DD (default: 90d)")
     p.add_argument("--source", choices=["opencode", "claude", "both"], default="both",
@@ -64,10 +65,10 @@ def build_parser() -> argparse.ArgumentParser:
                    help="complaint_score mínimo para virar candidata (default: 2)")
     p.add_argument("--top", type=int, default=10,
                    help="exemplos por tema no relatório (default: 10)")
-    p.add_argument("--out", type=Path, default=Path("results/report.md"),
-                   help="caminho do relatório Markdown (default: results/report.md)")
-    p.add_argument("--json", type=Path, default=Path("results/results.json"),
-                   help="caminho do JSON com todos os candidatos (default: results/results.json)")
+    p.add_argument("--out", type=Path, default=None,
+                   help="caminho do relatório Markdown (default: <root>/results/report.md)")
+    p.add_argument("--json", type=Path, default=None,
+                   help="caminho do JSON com todos os candidatos (default: <root>/results/results.json)")
     p.add_argument("--db", type=Path, default=None,
                    help="caminho do DB do OpenCode (default: $OPENCODE_DB ou "
                         "~/.local/share/opencode/opencode.db)")
@@ -104,8 +105,9 @@ def run_mine(argv: list[str]) -> int:
         description="Minera o histórico de sessões e gera um léxico TOML de revisão "
         "(termos distintivos por tema + marcadores de reclamação, por lift).",
     )
-    p.add_argument("--root", type=Path, default=Path.cwd(),
-                   help="raiz do projeto a analisar (default: cwd)")
+    p.add_argument("--root", type=Path, default=None,
+                   help="raiz do projeto a analisar (default: toplevel do git do cwd; "
+                        "os resultados vão para <root>/results/)")
     p.add_argument("--since", type=str, default="90d",
                    help="janela: '90d', '12w', '6m', '1y' ou YYYY-MM-DD (default: 90d)")
     p.add_argument("--source", choices=["opencode", "claude", "both"], default="both")
@@ -123,15 +125,17 @@ def run_mine(argv: list[str]) -> int:
                    help="máximo de termos por tema (default: 12)")
     p.add_argument("--max-complaint", type=int, default=12,
                    help="máximo de marcadores de reclamação (default: 12)")
-    p.add_argument("--out", type=Path, default=Path("results/lexicon.generated.toml"),
-                   help="saída do léxico minerado (default: results/lexicon.generated.toml)")
+    p.add_argument("--out", type=Path, default=None,
+                   help="saída do léxico minerado (default: <root>/results/lexicon.generated.toml)")
     p.add_argument("--db", type=Path, default=None)
     p.add_argument("--claude-dir", type=Path, default=None)
     args = p.parse_args(argv)
+    args.root = _resolve_root(args.root)
 
     cutoff_ms, since_desc = parse_since(args.since)
     exclude = [e.strip() for e in args.exclude.split(",") if e.strip()]
     scope = resolve_scope(args.root, exclude)
+    args.out = args.out or (args.root / "results" / "lexicon.generated.toml")
     lex = load_lexicon(discover_lexicon_paths(args.root, None))
 
     raw: list[dict] = []
@@ -176,6 +180,12 @@ def run_mine(argv: list[str]) -> int:
     return 0
 
 
+def _resolve_root(explicit: Path | None) -> Path:
+    if explicit is not None:
+        return explicit.expanduser().resolve()
+    return git_toplevel(Path.cwd()) or Path.cwd().resolve()
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "init":
@@ -184,12 +194,17 @@ def main(argv: list[str] | None = None) -> int:
         return run_mine(argv[1:])
 
     args = build_parser().parse_args(argv)
+    args.root = _resolve_root(args.root)
+    args.out = args.out or (args.root / "results" / "report.md")
+    args.json = args.json or (args.root / "results" / "results.json")
+
     cutoff_ms, since_desc = parse_since(args.since)
     exclude = [e.strip() for e in args.exclude.split(",") if e.strip()]
     sources = {"both": ["opencode", "claude"], "opencode": ["opencode"],
                "claude": ["claude"]}[args.source]
 
     scope = resolve_scope(args.root, exclude)
+    print(f"Contexto: {describe_context(scope)}")
 
     # léxico: pacote → usuário → projeto → --lexicon
     lex_paths = discover_lexicon_paths(args.root, args.lexicon)

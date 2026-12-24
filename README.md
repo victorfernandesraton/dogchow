@@ -26,8 +26,8 @@ uv run session-feedback --help
 ## Usage
 
 ```bash
-# full analysis of a project, last 90 days (defaults)
-session-feedback --root ~/git/myproject
+# full analysis of the git repo you're standing in (results go to <root>/results/)
+session-feedback
 
 # options
 session-feedback --root ~/git/myproject \
@@ -36,10 +36,27 @@ session-feedback --root ~/git/myproject \
   --exclude app,metrics-hub \        # repos out of scope
   --threshold 2 \                    # min complaint_score to be a candidate
   --top 10 \                         # examples per theme in the report
-  --out results/report.md \          # Markdown report
+  --out results/report.md \          # Markdown report (default: <root>/results/report.md)
   --json results/results.json        # JSON with every classified message
   --lexicon my-lexicon.toml          # extra lexicon layer (see below)
 ```
+
+### Git context detection
+
+The tool detects what kind of root it is analyzing and adapts the scope:
+
+| Context | Detection | Scope |
+|---|---|---|
+| **Superproject** with submodules | `.git/` dir + `.gitmodules` | root + submodules (from `.gitmodules`, `repos.toml`, and first-level dirs on disk) |
+| **Submodule root** | `.git` is a *file* pointing to `<super>/.git/modules/<name>` | only that repo (its subdirectories are not repos) |
+| **Plain repo** | `.git/` dir, no submodules | the root |
+| **Outside a repo** | no `.git` found walking up | the given directory |
+
+The detected context is printed in the first line of the run, and the default
+output location is always the analyzed root's `results/` directory
+(`<root>/results/report.md`, `results.json`, `lexicon.generated.toml`).
+Tip: add `results/` to the root's `.gitignore` if you don't want the reports
+versioned.
 
 Env vars: `OPENCODE_DB` (OpenCode SQLite path), `CLAUDE_PROJECTS` (Claude Code
 projects dir), `XDG_CONFIG_HOME` (user lexicon location).
@@ -99,7 +116,7 @@ Instead of hand-writing rules, let the tool derive them from your sessions:
 
 ```bash
 session-feedback mine --root ~/git/myproject
-# writes results/lexicon.generated.toml
+# writes <root>/results/lexicon.generated.toml
 
 # review it (delete what doesn't make sense), then use it:
 session-feedback --root ~/git/myproject --lexicon results/lexicon.generated.toml
