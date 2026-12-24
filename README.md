@@ -53,44 +53,6 @@ chow upgrade            # detects how it was installed and upgrades itself:
 chow upgrade --check    # show install method + current version only
 ```
 
-### Handoff to the harness (`chow brief`)
-
-Every analysis also writes `.chow/brief.md` — a ready-made **prompt for the
-harness** (OpenCode/Claude Code) that turns the feedback into permanent
-improvements. The brief is **self-contained**: the CLI reads the report and embeds the
-theme ranking, representative examples and the **full analysis report**
-inline — the agent doesn't need to open any other file. The source files
-(`results.json`, `lexicon.generated.toml`) are cited only as optional
-references. It distills the data into **ready-made improvement directives** — grouped
-by theme, with recurrence counts (54×, 28×…), affected repos and evidence
-ids embedded. The agent does not write a proposal: it must first **clarify
-its plan** (target file + exact wording per directive), **wait for your
-explicit approval**, and only then apply — doc-only targets go straight to
-the base branch, code follows the repo's own process.
-
-```bash
-chow brief               # regenerate .chow/brief.md from the last results.json
-chow brief --stdout      # print the brief to stdout (no file)
-chow brief --out -       # same, via the '-' convention
-chow brief --stdout | wl-copy   # or pbcopy/xclip — paste straight into the prompt
-# then tell the agent: "Read .chow/brief.md and do the task."
-```
-
-Localization via **gettext** (stdlib): instructions come out in English or
-Portuguese.
-
-```bash
-chow brief --lang auto   # default: system locale (LC_ALL/LANG)
-chow brief --lang pt     # force pt-BR
-chow brief --lang en     # force English
-```
-
-Theme slugs and metadata (display/description/hint) are **English-only in
-configs** — language-neutral data. Portuguese output comes from the gettext
-catalog; a custom theme shows its slug until you add its metadata. Translations
-live in `chow/locale/<locale>/LC_MESSAGES/chow.po` — compile with
-`msgfmt chow.po -o chow.mo`.
-
 ### Evidence tables (csv/tsv)
 
 Every analysis also writes `.chow/candidates.csv` — the evidence table
@@ -123,42 +85,13 @@ chow init-agents --dry-run  #   into <root>/AGENTS.md so every agent in the repo
                             #   knows the tool, the artifacts and the commands
 ```
 
-### Theme discovery (`chow discover`)
-
-Proposes **new themes** from the messages that matched no theme — greedy
-seed clustering over recurring n-grams (emotion/insults excluded, terms
-already covered by existing themes filtered out), with rules weighted by
-lift and **verified against the raw text** (stopword-bridged ghost rules
-are dropped).
-
-By default it is a **preview**: proposals are printed as TOML to stdout,
-nothing is written. Writing is explicit:
-
-```bash
-chow discover                       # preview (stdout only)
-chow discover --append              # append blocks to the target, dedupe by pattern
-chow discover --overwrite           # replace target with only the discovered themes
-chow discover --append --into .chow.toml   # adopt directly into the project layer
-```
-
-Adoption flow: run `discover` → rename the proposed themes (`name` is a
-placeholder slug, `description` starts empty) → `--append --into .chow.toml`
-(or paste) → next `chow update` classifies with the new themes and `mine`
-keeps expanding them. The analysis prints a `[note]` in the output when the
-no-theme pool grows past 50 messages.
-
-Flags: `--min-support 4`, `--max-themes 5`, `--top 8`, `--min-score`.
-
 ### Helper commands
 
 ```bash
-chow update                # one step: mine the lexicon from history + regenerate
-                           #   report with base+mined lexicon (single extraction)
-                           #   -> <root>/.chow/{lexicon.generated.toml,report.md,results.json}
-
-chow clean                 # remove chow artifacts (<root>/.chow/:
-chow clean --dry-run       #   report.md, results.json, lexicon.generated.toml);
-                           #   removes the results/ dir too if left empty
+chow report --stdout [--group session|score]   # regenerate/print report.md
+chow digest [repo] [--since N]                 # context onboarding for a new session
+chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]
+chow clean [--dry-run]                         # remove .chow/ artifacts
 ```
 
 Full cycle with the mined lexicon:

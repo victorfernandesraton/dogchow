@@ -23,9 +23,8 @@ Licença GPL-3.0-or-later (inbound=outbound; SPDX header em todos os fontes).
 
 ```
 chow/
-├── cli.py          # CLI: default = curar (interactions.json + dossier.md +
-│                   # brief.md); subcomandos dossier/digest/brief/evidence/
-│                   # signals(mine|discover|report)/init/init-agents/clean/upgrade
+├── cli.py          # CLI: default = curar (interactions.json + report.md);
+│                   # subcomandos report/digest/evidence/init/init-agents/clean/upgrade
 ├── opencode.py     # extrator OpenCode: INTERAÇÃO (user + reply + actions de
 │                   # tool parts) — v2 + legado, dedupe por id, subagente fora
 ├── claude.py       # extrator Claude Code: interação com actions de tool_use
@@ -37,7 +36,6 @@ chow/
 ├── lexicon.py      # carrega léxico TOML em camadas com merge; scoring
 ├── lexicon.toml    # léxico embutido (DEFAULTS do projeto — fonte da verdade)
 ├── lexicon       /locale/pt_BR/LC_MESSAGES/chow.{po,mo}  # gettext (msgids EN)
-├── mine.py         # mineração por lift + detector de templates + discover
 ├── report.py       # report.md + results.json + helpers de tema (dados do TOML)
 ├── brief.py        # brief prescritivo (diretrizes com contagem/alvo/evidência)
 ├── evidence.py     # ids estáveis + candidatos.csv/tsv com filtros
@@ -45,9 +43,10 @@ chow/
 └── i18n.py         # gettext + current_lang() para metadados bilíngues do TOML
 ```
 
-Saída dos artefatos: **`<root>/.chow/`** do projeto analisado
-(interactions.json, dossier.md, brief.md; signals: signals.json,
-signals-report.md, lexicon.generated.toml, candidates.csv).
+Saída dos artefatos: **`<root>/.chow/`** do projeto analisado —
+`interactions.json` (dado) e `report.md` (documento único: estatísticas
+automáticas de dores recorrentes por tema + dossiê de interações por
+sessão + taxonomia de julgamento).
 
 ## Comandos essenciais
 
@@ -80,11 +79,11 @@ uv tool install --reinstall --force ~/git/personal/dogchow   # propagar p/ globa
 7. **Python puro e legível** — sem ORM/abstrações antecipadas; funções
    compartilhadas (`_extract_messages`, `_score_messages`, `_render_and_write`)
    são o ponto de extensão.
-8. **Julgamento é orgânico; heurística é opcional** — a camada de sinais
-   (temas, complaint_score, lift, discover) nunca filtra nem decide o caminho
-   default; no brief ela entra rotulada como "Signals" (pistas, não conclusões).
-   Prefira análise orgânica (dossiê + taxonomia doc/agentic/harness/code) a nova
-   eurística quando houver dúvida de desenho.
+8. **Estatísticas são parte do report, heurística nunca é julgamento** — o
+   report.md embute, automaticamente no primeiro comando, o ranking de dores
+   recorrentes por tema (léxico de classificação = dado no TOML), sempre
+   rotulado como pistas de leitura, nunca conclusões. Nada exige segundo
+   comando; preferência de desenho: análise orgânica (dossiê + taxonomia).
 
 ## Versionamento e release
 
