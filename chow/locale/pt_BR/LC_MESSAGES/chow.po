@@ -1,36 +1,500 @@
 msgid ""
-msgstr ""
-"Content-Type: text/plain; charset=UTF-8\n"
+msgstr "Content-Type: text/plain; charset=UTF-8"
 
-msgid "Scope: {scope} (candidates filtered; other themes/repos were omitted from this brief)."
-msgstr "Escopo: {scope} (candidatas filtradas; os outros temas/repos foram omitidos deste brief)."
+msgid "   - a final section: “rules that already exist and are being ignored”"
+msgstr "   - a final section: “rules that already exist and are being ignored”"
+
+msgid "   - about tests → test skills (e.g. `.agents/skills/`, `.claude/skills/`) and/or the test section of the AGENTS.md"
+msgstr "   - about tests → test skills (e.g. `.agents/skills/`, `.claude/skills/`) and/or the test section of the AGENTS.md"
+
+msgid "   - about the harness itself (tooling, permissions, agents, plan/subagents) → harness config (e.g. `opencode.jsonc`) and harness skills"
+msgstr "   - about the harness itself (tooling, permissions, agents, plan/subagents) → harness config (e.g. `opencode.jsonc`) and harness skills"
+
+msgid "   - applies to the whole project → the root `AGENTS.md`"
+msgstr "   - applies to the whole project → the root `AGENTS.md`"
+
+msgid "   - change type: `doc` (direct commit to the base branch) or `code/skill` (own branch + PR, with deploy order if there are cross-service contracts)"
+msgstr "   - change type: `doc` (direct commit to the base branch) or `code/skill` (own branch + PR, with deploy order if there are cross-service contracts)"
 
 msgid "   - each numbered proposal: **rule**, **target** (file), **suggested wording**, and **evidence** (≥ 2 of the embedded quotes, cited by **id** — the `[...]` code at the start of each example — plus date and repo)"
 msgstr "   - cada proposta numerada: **regra**, **alvo** (arquivo), **redação sugerida** e **evidência** (≥ 2 das citações embutidas, citadas por **id** — o código `[...]` no começo de cada exemplo — além de data e repo)"
 
-msgid "Optional references in the same folder: `candidates.csv` (evidence table with ids), `results.json` (every classified message, if you need full message text), `lexicon.generated.toml` (mined lexicon rules)."
-msgstr "Referências opcionais na mesma pasta: `candidates.csv` (tabela de evidências com ids), `results.json` (todas as mensagens classificadas, se precisar do texto integral), `lexicon.generated.toml` (regras do léxico minerado)."
+msgid "   - specific to one service → that submodule's `AGENTS.md` (each example below carries its repo and date)"
+msgstr "   - specific to one service → that submodule's `AGENTS.md` (each example below carries its repo and date)"
+
+msgid "# Agent-session feedback analysis"
+msgstr "# Análise de feedback das sessões de agente"
+
+msgid "# chow handoff — turning agent-session feedback into permanent improvements"
+msgstr "# chow handoff — turning agent-session feedback into permanent improvements"
+
+msgid "## Appendix: full analysis report"
+msgstr "## Apêndice: relatório completo da análise"
+
+msgid "## By repository"
+msgstr "## Por repositório"
+
+msgid "## Context: representative examples"
+msgstr "## Context: representative examples"
+
+msgid "## Context: theme ranking"
+msgstr "## Context: theme ranking"
+
+msgid "## Monthly trend (candidates)"
+msgstr "## Tendência por mês (candidatas)"
+
+msgid "## Parameters"
+msgstr "## Parâmetros"
+
+msgid "## Ranking by theme"
+msgstr "## Ranking por tema"
+
+msgid "## Recurring corrections (high score)"
+msgstr "## Correções recorrentes (score alto)"
+
+msgid "## Summary"
+msgstr "## Resumo"
+
+msgid "## Theme detail"
+msgstr "## Detalhe por tema"
+
+msgid "## Your task"
+msgstr "## Your task"
 
 msgid "## chow — agent-session feedback (dogfooding)"
 msgstr "## chow — feedback das sessões de agente (dogfooding)"
 
-msgid "`chow` mines this project's agent sessions (OpenCode/Claude Code) for the user's complaints and change requests, ranks them by theme and turns them into improvement proposals."
-msgstr "O `chow` minera as sessões de agente deste projeto (OpenCode/Claude Code) atrás das reclamações e pedidos de mudança do usuário, ranqueia por tema e transforma em propostas de melhoria."
+msgid "(or"
+msgstr "(ou"
+
+msgid "- **Complaint threshold:** {threshold}"
+msgstr "- **Limiar de reclamação:** {threshold}"
+
+msgid "- **Excluded:** {excluded}"
+msgstr "- **Excluídos:** {excluded}"
+
+msgid "- **Root:** `{root}`"
+msgstr "- **Raiz:** `{root}`"
+
+msgid "- **Sources:** {sources}"
+msgstr "- **Fontes:** {sources}"
+
+msgid "- **Window:** since {since}"
+msgstr "- **Janela:** desde {since}"
+
+msgid "- **{n} candidates** for complaint / change request"
+msgstr "- **{n} candidatas** a reclamação / pedido de mudança"
 
 msgid "- Artifacts in `.chow/`: `report.md` (summary), `results.json` (classified messages), `candidates.csv` (evidence table with stable ids), `brief.md` (self-contained handoff prompt), `lexicon.generated.toml` (mined lexicon)."
 msgstr "- Artefatos em `.chow/`: `report.md` (resumo), `results.json` (mensagens classificadas), `candidates.csv` (tabela de evidências com ids estáveis), `brief.md` (prompt de handoff autocontido), `lexicon.generated.toml` (léxico minerado)."
 
-msgid "- `chow update` — refresh everything from history (mine lexicon + report + brief)."
-msgstr "- `chow update` — atualiza tudo a partir do histórico (mineração + relatório + brief)."
-
 msgid "- `chow brief [--theme T] [--repo R] --stdout` — scoped handoff prompt (example: `chow brief --theme testes --repo popapi --stdout`)."
 msgstr "- `chow brief [--theme T] [--repo R] --stdout` — prompt de handoff escopado (exemplo: `chow brief --theme testes --repo popapi --stdout`)."
-
-msgid "- `chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]` — filterable evidence table (cite evidence by `id`)."
-msgstr "- `chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]` — tabela de evidências filtrável (cite evidências pelo `id`)."
 
 msgid "- `chow clean` — remove the `.chow/` artifacts."
 msgstr "- `chow clean` — remove os artefatos de `.chow/`."
 
+msgid "- `chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]` — filterable evidence table (cite evidence by `id`)."
+msgstr "- `chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]` — tabela de evidências filtrável (cite evidências pelo `id`)."
+
+msgid "- `chow update` — refresh everything from history (mine lexicon + report + brief)."
+msgstr "- `chow update` — atualiza tudo a partir do histórico (mineração + relatório + brief)."
+
+msgid "- {n} of your messages kept (after noise filtering)"
+msgstr "- {n} mensagens suas mantidas (após filtro de ruído)"
+
+msgid "- {n} sessions considered"
+msgstr "- {n} sessões consideradas"
+
+msgid "1. **Derive rules, not one-off fixes**: a complaint that appears 2+ times (on different dates or repos) is a missing rule — or an existing rule being ignored. Isolated case → note it, don't propose."
+msgstr "1. **Derive rules, not one-off fixes**: a complaint that appears 2+ times (on different dates or repos) is a missing rule — or an existing rule being ignored. Isolated case → note it, don't propose."
+
+msgid "2. **Choose the right target for each rule**:"
+msgstr "2. **Choose the right target for each rule**:"
+
+msgid "3. **Before writing, read the current target files** (existing AGENTS.md, skills) to respect their format and avoid duplicating rules that already exist — if the rule exists and was ignored, the problem is placement/emphasis; say so."
+msgstr "3. **Before writing, read the current target files** (existing AGENTS.md, skills) to respect their format and avoid duplicating rules that already exist — if the rule exists and was ignored, the problem is placement/emphasis; say so."
+
+msgid "4. **Do NOT edit code, skills or AGENTS.md directly.** Produce a proposal in `.chow/proposal.md` containing:"
+msgstr "4. **Do NOT edit code, skills or AGENTS.md directly.** Produce a proposal in `.chow/proposal.md` containing:"
+
+msgid "5. **Do not invent**: every proposal must be backed by the embedded evidence. If the data doesn't support a generalization, state what cannot be concluded."
+msgstr "5. **Do not invent**: every proposal must be backed by the embedded evidence. If the data doesn't support a generalization, state what cannot be concluded."
+
+msgid "> **How to use:** point your agent at this file (“Read `.chow/brief.md` and do the task”) or paste it directly into the prompt. Everything the agent needs is embedded below."
+msgstr "> **How to use:** point your agent at this file (“Read `.chow/brief.md` and do the task”) or paste it directly into the prompt. Everything the agent needs is embedded below."
+
+msgid "AGENTS.md (architecture), architecture docs, design skills"
+msgstr "AGENTS.md (arquitetura), docs de arquitetura, skills de design"
+
+msgid "AGENTS.md (artifact locations), structure skills"
+msgstr "AGENTS.md (localização de artefatos), skills de estrutura"
+
+msgid "AGENTS.md (git/deploy), process skills"
+msgstr "AGENTS.md (git/deploy), skills de processo"
+
+msgid "Analyzes OpenCode and Claude Code sessions and ranks the user's complaints and change requests by theme. Rules live in a TOML lexicon (gettext-localized output) — see `chow init` and `chow mine`."
+msgstr "Analisa sessões do OpenCode e Claude Code e ranqueia as reclamações e pedidos de mudança do usuário por tema. Regras num léxico TOML (saída localizada via gettext) — veja `chow init` e `chow mine`."
+
+msgid "Architecture (layers, service flow, ownership)"
+msgstr "Arquitetura (camadas, fluxo entre serviços, responsabilidade)"
+
 msgid "Before proposing changes to skills/AGENTS.md/docs, run `chow update` and follow `.chow/brief.md`. Cite evidence by id — every proposal needs ≥ 2 ids from `.chow/candidates.csv`."
 msgstr "Antes de propor mudanças em skills/AGENTS.md/docs, rode `chow update` e siga o `.chow/brief.md`. Cite evidências por id — toda proposta precisa de ≥ 2 ids do `.chow/candidates.csv`."
+
+msgid "Block between <!-- chow:start --> and <!-- chow:end --> (idempotent)."
+msgstr "Block between <!-- chow:start --> and <!-- chow:end --> (idempotent)."
+
+msgid "Brief generated: {}"
+msgstr "Brief gerado: {}"
+
+msgid "Brief: {}"
+msgstr "Brief: {}"
+
+msgid "Claude Code projects dir (default: $CLAUDE_PROJECTS or ~/.claude/projects)"
+msgstr "diretório de projetos do Claude Code (default: $CLAUDE_PROJECTS ou ~/.claude/projects)"
+
+msgid "Code style (exports, constants, try/catch, naming, conventions)"
+msgstr "Estilo de código (exports, constantes, try/catch, nomes, convenções)"
+
+msgid "Components (endpoints, schemas, events, infra, services)"
+msgstr "Componentes (endpoints, schemas, eventos, infra, serviços)"
+
+msgid "Context: {}"
+msgstr "Contexto: {}"
+
+msgid "Copy the bundled lexicon.toml for editing."
+msgstr "Copia o lexicon.toml embutido para edição."
+
+msgid "Current version: chow {v}"
+msgstr "Versão atual: chow {v}"
+
+msgid "Default lexicon copied to {}"
+msgstr "Léxico default copiado para {}"
+
+msgid "Edit the rules and run with --lexicon {}"
+msgstr "Edite as regras e rode com --lexicon {}"
+
+msgid "Fallback: pipx install --force dogchow <path-or-url>"
+msgstr "Fallback: pipx install --force dogchow <caminho-ou-url>"
+
+msgid "Fallback: reinstall pointing at the current source:"
+msgstr "Fallback: reinstale apontando a fonte atual:"
+
+msgid "File location (where to create/move, wrong folder/directory)"
+msgstr "Local de arquivo (onde criar/mover, pasta/diretório errado)"
+
+msgid "Filterable evidence table (candidates) by theme, repo and score — cite evidence by `id`."
+msgstr "Tabela de evidências (candidates) filtrável por tema, repo e score — cite evidências pelo `id`."
+
+msgid "Generate .chow/brief.md — a ready-made prompt for the harness to turn the feedback into improvements (skills, AGENTS.md, docs, harness config)."
+msgstr "Generate .chow/brief.md — a ready-made prompt for the harness to turn the feedback into improvements (skills, AGENTS.md, docs, harness config)."
+
+msgid "Generated by `chow` on {when} for project `{name}` (`{root}`). Language: {lang}."
+msgstr "Generated by `chow` on {when} for project `{name}` (`{root}`). Language: {lang}."
+
+msgid "Generated on {when} by `chow`."
+msgstr "Gerado em {when} pelo `chow`."
+
+msgid "Hand it to the agent: 'Read .chow/brief.md and do the task.'"
+msgstr "Passe ao agente: 'Leia .chow/brief.md e execute a tarefa.'"
+
+msgid "Harness (OpenCode/Claude Code, permissions, docker, agents)"
+msgstr "Harness (OpenCode/Claude Code, permissions, docker, agentes)"
+
+msgid "Insert/update (idempotently, between markers) a block documenting chow in the project's AGENTS.md."
+msgstr "Insert/update (idempotently, between markers) a block documenting chow in the project's AGENTS.md."
+
+msgid "Install method: local source ({project})"
+msgstr "Instalação: fonte local ({project})"
+
+msgid "Install method: pipx install dogchow"
+msgstr "Instalação: pipx install dogchow"
+
+msgid "Install method: unknown"
+msgstr "Instalação: desconhecida"
+
+msgid "Install method: uv tool install dogchow"
+msgstr "Instalação: uv tool install dogchow"
+
+msgid "JSON: {}"
+msgstr "JSON: {}"
+
+msgid "Lexicon: {}"
+msgstr "Léxico: {}"
+
+msgid "Markdown report path (default: <root>/.chow/report.md)"
+msgstr "caminho do relatório Markdown (default: <root>/.chow/report.md)"
+
+msgid "Mine the session history and generate a review TOML lexicon (distinctive terms per theme + complaint markers, by lift)."
+msgstr "Minera o histórico de sessões e gera um léxico TOML de revisão (termos distintivos por tema + marcadores de reclamação, por lift)."
+
+msgid "Mined lexicon: {}"
+msgstr "Léxico minerado: {}"
+
+msgid "Mined messages: {n}"
+msgstr "Mensagens mineradas: {n}"
+
+msgid "Nothing to clean in {path}"
+msgstr "Nada para limpar em {path}"
+
+msgid "OpenCode DB path (default: $OPENCODE_DB or ~/.local/share/opencode/opencode.db)"
+msgstr "caminho do DB do OpenCode (default: $OPENCODE_DB ou ~/.local/share/opencode/opencode.db)"
+
+msgid "OpenCode config (agents, permissions, harness skills)"
+msgstr "config do OpenCode (agentes, permissions, skills de harness)"
+
+msgid "Optional references in the same folder: `candidates.csv` (evidence table with ids), `results.json` (every classified message, if you need full message text), `lexicon.generated.toml` (mined lexicon rules)."
+msgstr "Referências opcionais na mesma pasta: `candidates.csv` (tabela de evidências com ids), `results.json` (todas as mensagens classificadas, se precisar do texto integral), `lexicon.generated.toml` (regras do léxico minerado)."
+
+msgid "Process (git, branches, conflicts, deploy)"
+msgstr "Processo (git, branches, conflitos, deploy)"
+
+msgid "Proposed rules: {n}"
+msgstr "Regras propostas: {n}"
+
+msgid "Remove the artifacts generated by chow (<root>/.chow/): report.md, results.json, candidates.csv, lexicon.generated.toml and brief.md."
+msgstr "Remove os artefatos gerados pelo chow (<root>/.chow/): report.md, results.json, candidates.csv, lexicon.generated.toml e brief.md."
+
+msgid "Report: {}"
+msgstr "Relatório: {}"
+
+msgid "Review the file and run: chow --root {root} --lexicon {lex}"
+msgstr "Revise o arquivo e rode: chow --root {root} --lexicon {lex}"
+
+msgid "Run `chow <command> --help` for details on each command. With no command, `chow` runs the full analysis."
+msgstr "Rode `chow <comando> --help` para detalhes de cada comando. Sem comando, `chow` roda a análise completa."
+
+msgid "Scope: {scope} (candidates filtered; other themes/repos were omitted from this brief)."
+msgstr "Escopo: {scope} (candidatas filtradas; os outros temas/repos foram omitidos deste brief)."
+
+msgid "Sessions: {sessions} | Kept messages: {kept} | Candidates: {cands}"
+msgstr "Sessões: {sessions} | Mensagens mantidas: {kept} | Candidatas: {cands}"
+
+msgid "Skills and AGENTS.md (ignored rules, missing docs, prompts)"
+msgstr "Skills e AGENTS.md (regras ignoradas, docs faltando, prompts)"
+
+msgid "TOML lexicon to extend/override (on top of: package, ~/.config/chow/ and <root>/.chow.toml)"
+msgstr "léxico TOML para estender/override (além dos defaults: pacote, ~/.config/chow/ e <root>/.chow.toml)"
+
+msgid "Tests (e2e vs mock, fixtures, suite organization)"
+msgstr "Testes (e2e vs mock, fixtures, organização de suite)"
+
+msgid "Update chow itself (detects whether it was installed via uv tool, pipx or is running from its own repo)."
+msgstr "Atualiza o próprio chow (detecta se foi instalado via uv tool, pipx ou está rodando do próprio repo)."
+
+msgid "Update everything: mine the lexicon from history and regenerate the report using base + mined lexicon (single extraction)."
+msgstr "Atualiza tudo: minera o léxico do histórico e regenera o relatório usando base + minerado (extração única)."
+
+msgid "Update manually: uv tool upgrade dogchow | pipx upgrade dogchow"
+msgstr "Atualize manualmente: uv tool upgrade dogchow | pipx upgrade dogchow"
+
+msgid "When done, summarize in ≤ 10 lines: how many proposals, which target files, and the 3 highest-impact changes."
+msgstr "When done, summarize in ≤ 10 lines: how many proposals, which target files, and the 3 highest-impact changes."
+
+msgid "You are the agent responsible for converting real user feedback (complaints and change requests recorded in previous agent sessions) into **permanent improvements** for this project. **{n} candidates** were classified by theme — the full analysis is embedded below (theme ranking, representative examples and the complete report)."
+msgstr "You are the agent responsible for converting real user feedback (complaints and change requests recorded in previous agent sessions) into **permanent improvements** for this project. **{n} candidates** were classified by theme — the full analysis is embedded below (theme ranking, representative examples and the complete report)."
+
+msgid "[dry-run] would remove"
+msgstr "[dry-run] removeria"
+
+msgid "[mine] Mined lexicon: {path} ({n} rules proposed)"
+msgstr "[mine] Léxico minerado: {path} ({n} regras propostas)"
+
+msgid "[update] Report with base + mined lexicon:"
+msgstr "[update] Relatório com base + léxico minerado:"
+
+msgid "_No candidate messages in this theme._"
+msgstr "_Nenhuma mensagem candidata neste tema._"
+
+msgid "`chow` mines this project's agent sessions (OpenCode/Claude Code) for the user's complaints and change requests, ranks them by theme and turns them into improvement proposals."
+msgstr "O `chow` minera as sessões de agente deste projeto (OpenCode/Claude Code) atrás das reclamações e pedidos de mudança do usuário, ranqueia por tema e transforma em propostas de melhoria."
+
+msgid "already exists — remove it first."
+msgstr "já existe — remova antes."
+
+msgid "brief language (default: auto = system locale)"
+msgstr "idioma do brief (default: auto = locale do sistema)"
+
+msgid "classified-messages JSON path (default: <root>/.chow/results.json)"
+msgstr "caminho do JSON com todas as mensagens classificadas (default: <root>/.chow/results.json)"
+
+msgid "code rules in each repo's AGENTS.md / TS conventions skill"
+msgstr "regras de código no AGENTS.md de cada repo / skill de convenções TS"
+
+msgid "commands:"
+msgstr "comandos:"
+
+msgid "complaint"
+msgstr "complaint"
+
+msgid "created"
+msgstr "created"
+
+msgid "does not exist — run"
+msgstr "não existe — rode"
+
+msgid "empty directory removed: {path}"
+msgstr "diretório vazio removido: {path}"
+
+msgid "examples per theme in the brief (default: 6)"
+msgstr "exemplos por tema no brief (default: 6)"
+
+msgid "examples per theme in the report (default: 10)"
+msgstr "exemplos por tema no relatório (default: 10)"
+
+msgid "excluded repos, comma-separated (default: app,metrics-hub)"
+msgstr "repos excluídos, separados por vírgula (default: app,metrics-hub)"
+
+msgid "first."
+msgstr "primeiro."
+
+msgid "input results.json (default: <root>/.chow/results.json)"
+msgstr "results.json de entrada (default: <root>/.chow/results.json)"
+
+msgid "invalid --since: {value!r} (use '90d', '12w', '6m', '1y' or YYYY-MM-DD)"
+msgstr "--since inválido: {value!r} (use '90d', '12w', '6m', '1y' ou YYYY-MM-DD)"
+
+msgid "language of generated artifacts (default: auto = system locale, via gettext)"
+msgstr "idioma dos artefatos gerados (default: auto = locale do sistema, via gettext)"
+
+msgid "max complaint markers (default: 12)"
+msgstr "máximo de marcadores de reclamação (default: 12)"
+
+msgid "max rows (0 = all)"
+msgstr "máximo de linhas (0 = todas)"
+
+msgid "max terms per theme (default: 12)"
+msgstr "máximo de termos por tema (default: 12)"
+
+msgid "min complaint_score to become a candidate (default: 2)"
+msgstr "complaint_score mínimo para virar candidata (default: 2)"
+
+msgid "mined lexicon output (default: <root>/.chow/lexicon.generated.toml)"
+msgstr "saída do léxico minerado (default: <root>/.chow/lexicon.generated.toml)"
+
+msgid "minimum lift (group freq ÷ global freq) (default: 2)"
+msgstr "lift mínimo (freq. no grupo ÷ global) (default: 2)"
+
+msgid "minimum messages containing the term (default: 4)"
+msgstr "mínimo de mensagens com o termo (default: 4)"
+
+msgid "no theme"
+msgstr "no theme"
+
+msgid "only candidates of these repos (comma-separated)"
+msgstr "só candidatas desses repos (vírgula-separado)"
+
+msgid "only candidates of these themes (comma-separated)"
+msgstr "só candidatas desses temas (vírgula-separado)"
+
+msgid "only show the install method and current version"
+msgstr "só mostra o método de instalação e a versão atual"
+
+msgid "only show what would be removed"
+msgstr "só mostra o que seria removido"
+
+msgid "output (default: <root>/.chow/brief.md; '-' prints to stdout)"
+msgstr "saída (default: <root>/.chow/brief.md; '-' imprime no stdout)"
+
+msgid "outside a git repository"
+msgstr "fora de um repositório git"
+
+msgid "plain repo (no submodules)"
+msgstr "repo simples (sem submódulos)"
+
+msgid "print the brief to stdout instead of writing a file"
+msgstr "imprime o brief no stdout em vez de gravar arquivo"
+
+msgid "project root (default: git toplevel of cwd)"
+msgstr "raiz do projeto (default: toplevel do git do cwd)"
+
+msgid "project root to analyze (default: git toplevel of cwd; artifacts go to <root>/.chow/)"
+msgstr "raiz do projeto a analisar (default: toplevel do git do cwd; os artefatos vão para <root>/.chow/)"
+
+msgid "removed"
+msgstr "removido"
+
+msgid "scope: only candidates of these repos (comma-separated)"
+msgstr "escopo: só candidatas desses repos (vírgula-separado)"
+
+msgid "scope: only candidates of these themes (comma-separated)"
+msgstr "escopo: só candidatas desses temas (vírgula-separado)"
+
+msgid "scope: only candidates with score >= N"
+msgstr "escopo: só candidatas com score >= N"
+
+msgid "score"
+msgstr "score"
+
+msgid "score that defines a 'strong complaint' for marker mining (default: 6)"
+msgstr "score que define 'reclamação forte' p/ mineração de marcadores (default: 6)"
+
+msgid "service-specific skills, contract/event docs"
+msgstr "skills específicas de serviço, docs de contratos/eventos"
+
+msgid "session"
+msgstr "sessão"
+
+msgid "session sources (default: both)"
+msgstr "fontes de sessão (default: both)"
+
+msgid "show the block without writing"
+msgstr "mostra o bloco sem gravar"
+
+msgid "subcommand to run (see list above); omitting it runs the full analysis"
+msgstr "subcomando a rodar (veja lista acima); omitir roda a análise completa"
+
+msgid "submodule root"
+msgstr "root de submódulo"
+
+msgid "submodule root (submodule of {super})"
+msgstr "root de submódulo, submódulo de {super}"
+
+msgid "superproject with {n} submodules"
+msgstr "superprojeto com {n} submódulos"
+
+msgid "target"
+msgstr "alvo"
+
+msgid "target file (default: <root>/AGENTS.md)"
+msgstr "arquivo-alvo (default: <root>/AGENTS.md)"
+
+msgid "test skills (node-tests, django-tests), AGENTS.md test section"
+msgstr "skills de teste (node-tests, django-tests), seção de teste do AGENTS.md"
+
+msgid "the skills and AGENTS.md themselves (rules not being followed)"
+msgstr "as próprias skills e AGENTS.md (regras não estão sendo seguidas)"
+
+msgid "updated"
+msgstr "atualizado"
+
+msgid "where to write (default: ./lexicon.toml)"
+msgstr "onde gravar (default: ./lexicon.toml)"
+
+msgid "window: '90d', '12w', '6m', '1y' or YYYY-MM-DD (default: 90d)"
+msgstr "janela: '90d', '12w', '6m', '1y' ou YYYY-MM-DD (default: 90d)"
+
+msgid "write to file instead of stdout"
+msgstr "grava no arquivo em vez do stdout"
+
+msgid "{n} evidence rows written to {path}"
+msgstr "{n} evidências gravadas em {path}"
+
+msgid "{}: {}"
+msgstr "{}: {}"
+
+msgid "| # | Theme | Messages | Most common terms |"
+msgstr "| # | Tema | Mensagens | Termos mais comuns |"
+
+msgid "| Month | Candidates |"
+msgstr "| Mês | Candidatas |"
+
+msgid "| Repository | Kept messages | Candidates |"
+msgstr "| Repositório | Mensagens mantidas | Candidatas |"
+
+msgid "| Theme | Messages | Most affected repos |"
+msgstr "| Tema | Mensagens | Repos mais afetados |"
+
+msgid "→ improves: {hint}"
+msgstr "→ melhora em: {hint}"

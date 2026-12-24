@@ -91,7 +91,7 @@ class Lexicon:
         return {
             "theme_scores": theme_scores,
             "top_theme": top_theme,
-            "matched_terms": [t for t, _ in terms.most_common(5)],
+            "matched_terms": [t for t, _c in terms.most_common(5)],
             "complaint_score": round(complaint, 1),
         }
 

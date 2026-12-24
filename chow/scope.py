@@ -168,17 +168,21 @@ def normalize_directory(path: str, scope: Scope) -> str | None:
 
 
 def display_name(repo: str, scope: Scope) -> str:
+    from .i18n import _
     if repo == ".":
-        return f"{scope.root.name} (raiz)"
+        return f"{scope.root.name} ({_('root')})"
     return repo
 
 
 def describe_context(scope: Scope) -> str:
+    from .i18n import _
     if scope.is_submodule:
-        sup = f", submódulo de {scope.superproject}" if scope.superproject else ""
-        return f"root de submódulo{sup}"
+        if scope.superproject:
+            return _("submodule root (submodule of {super})").format(
+                super=scope.superproject)
+        return _("submodule root")
     if scope.is_repo and scope.n_submodules:
-        return f"superprojeto com {scope.n_submodules} submódulos"
+        return _("superproject with {n} submodules").format(n=scope.n_submodules)
     if scope.is_repo:
-        return "repo simples (sem submódulos)"
-    return "fora de um repositório git"
+        return _("plain repo (no submodules)")
+    return _("outside a git repository")

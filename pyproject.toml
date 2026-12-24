@@ -1,7 +1,7 @@
 [project]
 name = "dogchow"
-version = "0.6.0"
-description = "Analisa sessões do OpenCode e Claude Code e ranqueia reclamações e pedidos de mudança do usuário por tema (arquitetura, local de arquivo, componentes, skills/AGENTS.md, harness)."
+version = "0.7.0"
+description = "Dogfooding for AI agents: mines OpenCode/Claude Code sessions for user complaints and change requests, ranks them by theme, and hands the harness a self-contained improvement brief."
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []

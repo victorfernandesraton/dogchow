@@ -1,4 +1,9 @@
-"""Geração do relatório (Markdown) e do JSON com todos os candidatos."""
+"""Geração do relatório (Markdown) e do JSON com todos os candidatos.
+
+Localizado via gettext (msgids em inglês, catálogo pt_BR). As descrições e
+hints *default* dos temas vivem aqui (traduzíveis); se o usuário definir
+``description``/``hint`` no léxico TOML, o valor dele vence (dado do usuário).
+"""
 
 from __future__ import annotations
 
@@ -7,20 +12,51 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
+from .i18n import _
 from .lexicon import Lexicon
 from .scope import Scope, display_name
 
-_THEME_LABELS: dict[str, str] = {}
-_THEME_HINTS: dict[str, str] = {}
+# descrições/hints default dos temas embutidos (traduzíveis via gettext)
+DEFAULT_THEME_DESC = {
+    "arquitetura": "Architecture (layers, service flow, ownership)",
+    "local-de-arquivo": "File location (where to create/move, wrong folder/directory)",
+    "componentes": "Components (endpoints, schemas, events, infra, services)",
+    "estilo-de-codigo": "Code style (exports, constants, try/catch, naming, conventions)",
+    "testes": "Tests (e2e vs mock, fixtures, suite organization)",
+    "processo": "Process (git, branches, conflicts, deploy)",
+    "skills-e-agents-md": "Skills and AGENTS.md (ignored rules, missing docs, prompts)",
+    "harness": "Harness (OpenCode/Claude Code, permissions, docker, agents)",
+}
+
+DEFAULT_THEME_HINT = {
+    "arquitetura": "AGENTS.md (architecture), architecture docs, design skills",
+    "local-de-arquivo": "AGENTS.md (artifact locations), structure skills",
+    "componentes": "service-specific skills, contract/event docs",
+    "estilo-de-codigo": "code rules in each repo's AGENTS.md / TS conventions skill",
+    "testes": "test skills (node-tests, django-tests), AGENTS.md test section",
+    "processo": "AGENTS.md (git/deploy), process skills",
+    "skills-e-agents-md": "the skills and AGENTS.md themselves (rules not being followed)",
+    "harness": "OpenCode config (agents, permissions, harness skills)",
+}
 
 
-def _register_theme_meta(lex: Lexicon) -> None:
-    """Descrições e hints dos temas vêm do léxico TOML, não daqui."""
-    _THEME_LABELS.clear()
-    _THEME_HINTS.clear()
-    for t in lex.themes:
-        _THEME_LABELS[t.name] = t.description or t.name
-        _THEME_HINTS[t.name] = f"→ melhora em: {t.hint}" if t.hint else ""
+def theme_title(theme: str, lex: Lexicon | None = None) -> str:
+    """Nome + descrição do tema: descrição do usuário vence; senão, gettext."""
+    t = lex.theme(theme) if lex else None
+    if t and t.description:
+        return f"{theme} — {t.description}"
+    default = DEFAULT_THEME_DESC.get(theme)
+    return f"{theme} — {_(default)}" if default else theme
+
+
+def theme_hint(theme: str, lex: Lexicon | None = None) -> str:
+    t = lex.theme(theme) if lex else None
+    if t and t.hint:
+        return _("→ improves: {hint}").format(hint=t.hint)
+    default = DEFAULT_THEME_HINT.get(theme)
+    if default:
+        return _("→ improves: {hint}").format(hint=_(default))
+    return ""
 
 
 def _fmt_date(ms: int) -> str:
@@ -53,8 +89,6 @@ def render_markdown(
     args: dict,
     lex: Lexicon | None = None,
 ) -> str:
-    if lex is not None:
-        _register_theme_meta(lex)
     root_name = scope.root.name
     by_repo_msgs: Counter[str] = Counter(m["repo"] for m in msgs)
     by_repo_cands: Counter[str] = Counter(m["repo"] for m in candidates)
@@ -70,57 +104,60 @@ def render_markdown(
             theme_terms[m["top_theme"]].update(m["matched_terms"])
 
     lines: list[str] = []
-    lines.append("# Análise de feedback das sessões de agente")
+    lines.append(_("# Agent-session feedback analysis"))
     lines.append("")
-    lines.append(f"Gerado em {datetime.now():%Y-%m-%d %H:%M} por `chow`.")
+    lines.append(_("Generated on {when} by `chow`.").format(
+        when=f"{datetime.now():%Y-%m-%d %H:%M}"))
     lines.append("")
-    lines.append("## Parâmetros")
+    lines.append(_("## Parameters"))
     lines.append("")
-    lines.append(f"- **Raiz:** `{scope.root}`")
-    lines.append(f"- **Janela:** desde {args['since_desc']}")
-    lines.append(f"- **Fontes:** {', '.join(args['sources'])}")
-    lines.append(f"- **Excluídos:** {', '.join(args['exclude']) or '—'}")
-    lines.append(f"- **Limiar de reclamação:** {args['threshold']}")
+    lines.append(_("- **Root:** `{root}`").format(root=scope.root))
+    lines.append(_("- **Window:** since {since}").format(since=args["since_desc"]))
+    lines.append(_("- **Sources:** {sources}").format(sources=", ".join(args["sources"])))
+    lines.append(_("- **Excluded:** {excluded}").format(
+        excluded=", ".join(args["exclude"]) or "—"))
+    lines.append(_("- **Complaint threshold:** {threshold}").format(
+        threshold=args["threshold"]))
     lines.append("")
-    lines.append("## Resumo")
+    lines.append(_("## Summary"))
     lines.append("")
-    lines.append(f"- {args['n_sessions']} sessões consideradas")
-    lines.append(f"- {len(msgs)} mensagens suas mantidas (após filtro de ruído)")
-    lines.append(f"- **{len(candidates)} candidatas** a reclamação / pedido de mudança")
+    lines.append(_("- {n} sessions considered").format(n=args["n_sessions"]))
+    lines.append(_("- {n} of your messages kept (after noise filtering)").format(n=len(msgs)))
+    lines.append(_("- **{n} candidates** for complaint / change request").format(n=len(candidates)))
     lines.append("")
 
     # Ranking por tema
-    lines.append("## Ranking por tema")
+    lines.append(_("## Ranking by theme"))
     lines.append("")
-    lines.append("| # | Tema | Mensagens | Termos mais comuns |")
+    lines.append(_("| # | Theme | Messages | Most common terms |"))
     lines.append("|---|------|-----------|--------------------|")
     themes_order = [t.name for t in lex.themes] if lex else []
     ranked = sorted(themes_order, key=lambda t: -by_theme_cands[t])
     for i, theme in enumerate(ranked, 1):
         terms = ", ".join(
-            t for t, _ in theme_terms[theme].most_common(6)
+            _(t) for t, _c in theme_terms[theme].most_common(6)
         ) or "—"
         lines.append(f"| {i} | [{theme}](#{theme}) | {by_theme_cands[theme]} | {terms} |")
     no_theme = sum(1 for m in candidates if not m["top_theme"])
     if no_theme:
-        lines.append(f"| — | sem tema | {no_theme} | — |")
+        lines.append(f"| — | {_('no theme')} | {no_theme} | — |")
     lines.append("")
 
     # Detalhe por tema
-    lines.append("## Detalhe por tema")
+    lines.append(_("## Theme detail"))
     lines.append("")
     for theme in ranked:
         cands = [m for m in candidates if m["top_theme"] == theme]
         cands.sort(key=lambda m: (-m["complaint_score"], -m["time_ms"]))
         examples = _dedupe(cands)[: args["top"]]
-        lines.append(f"### {theme}")
+        lines.append(f"### {theme_title(theme, lex)}")
         lines.append("")
-        lines.append(_THEME_LABELS[theme])
-        lines.append("")
-        lines.append(_THEME_HINTS[theme])
-        lines.append("")
+        hint = theme_hint(theme, lex)
+        if hint:
+            lines.append(hint)
+            lines.append("")
         if not examples:
-            lines.append("_Nenhuma mensagem candidata neste tema._")
+            lines.append(_("_No candidate messages in this theme._"))
             lines.append("")
             continue
         for m in examples:
@@ -128,7 +165,7 @@ def render_markdown(
             title = m["session_title"] or m["session_id"]
             lines.append(
                 f"- [{m.get('id', '')}] **{repo}** · {_fmt_date(m['time_ms'])} · "
-                f"sessão “{title}” · reclamação {m['complaint_score']}"
+                f"{_('session')} “{title}” · {_('complaint')} {m['complaint_score']}"
             )
             lines.append(f"  > “{_quote(m['text'])}”")
         lines.append("")
@@ -138,7 +175,7 @@ def render_markdown(
     strong.sort(key=lambda m: (-m["complaint_score"], -m["time_ms"]))
     strong = _dedupe(strong)[:10]
     if strong:
-        lines.append("## Correções recorrentes (score alto)")
+        lines.append(_("## Recurring corrections (high score)"))
         lines.append("")
         for m in strong:
             repo = display_name(m["repo"], scope)
@@ -147,9 +184,9 @@ def render_markdown(
         lines.append("")
 
     # Por repo
-    lines.append("## Por repositório")
+    lines.append(_("## By repository"))
     lines.append("")
-    lines.append("| Repositório | Mensagens mantidas | Candidatas |")
+    lines.append(_("| Repository | Kept messages | Candidates |"))
     lines.append("|-------------|--------------------|------------|")
     for repo in sorted(set(by_repo_msgs) | set(by_repo_cands), key=lambda r: -by_repo_cands[r]):
         lines.append(
@@ -159,9 +196,9 @@ def render_markdown(
 
     # Por mês
     if by_month:
-        lines.append("## Tendência por mês (candidatas)")
+        lines.append(_("## Monthly trend (candidates)"))
         lines.append("")
-        lines.append("| Mês | Candidatas |")
+        lines.append(_("| Month | Candidates |"))
         lines.append("|-----|------------|")
         for month in sorted(by_month):
             lines.append(f"| {month} | {by_month[month]} |")

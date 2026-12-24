@@ -115,58 +115,58 @@ pattern = '\bmudar|\btrocar\b'
 
 [[theme]]
 name = "arquitetura"
-description = "Arquitetura (camadas, fluxo entre serviços, responsabilidade)"
-hint = "AGENTS.md (arquitetura), docs de arquitetura, skills de design"
+description = ""
+hint = ""
 
 [[theme.rules]]
 weight = 3.0
 pattern = '\barquitetur'
-label = "arquitetura"
+label = "architecture"
 
 [[theme.rules]]
 weight = 2.5
 pattern = '\bcamadas?\b'
-label = "camada"
+label = "layer"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\bresponsabilid'
-label = "responsabilidade"
+label = "responsibility"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\bdono\b'
-label = "dono"
+label = "owner"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\bcontratos?\b'
-label = "contrato"
+label = "contract"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\bdesacop|\bacopla'
-label = "acoplamento"
+label = "coupling"
 
 [[theme.rules]]
 weight = 2.0
 pattern = 'subm[óo]dulos?\b'
-label = "submódulo"
+label = "submodule"
 
 [[theme.rules]]
 weight = 2.0
 pattern = 'm[ée]todo privad|classe privad|expor tudo'
-label = "encapsulamento"
+label = "encapsulation"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\binje[çc][ãa]o|\bdi\b'
-label = "injeção de dependência"
+label = "dependency injection"
 
 [[theme.rules]]
 weight = 1.5
 pattern = '\bfluxos?\b'
-label = "fluxo"
+label = "flow"
 
 [[theme.rules]]
 weight = 1.5
@@ -176,77 +176,77 @@ label = "monorepo"
 [[theme.rules]]
 weight = 1.5
 pattern = '\borquestr'
-label = "orquestração"
+label = "orchestration"
 
 [[theme.rules]]
 weight = 1.0
 pattern = '\bquem (chama|decide|valida)\b'
-label = "quem decide"
+label = "who decides"
 
 [[theme.rules]]
 weight = 1.0
 pattern = '\bservi[çc]os?\b'
-label = "serviço"
+label = "service"
 
 [[theme.rules]]
 weight = 1.5
 pattern = '\bdomain\b|\binfra\b|\bcore\b|\brotas?\b'
-label = "camada de código (domain/infra)"
+label = "code layer (domain/infra)"
 
 [[theme]]
 name = "local-de-arquivo"
-description = "Local de arquivo (onde criar/mover, pasta/diretório errado)"
-hint = "AGENTS.md (localização de artefatos), skills de estrutura"
+description = ""
+hint = ""
 
 [[theme.rules]]
 weight = 3.0
 pattern = 'lugar (certo|errado|correto|errada)'
-label = "lugar certo/errado"
+label = "right/wrong place"
 
 [[theme.rules]]
 weight = 3.0
 pattern = '(onde|em qual|qual) (pasta|diret[óo]rio|lugar|arquivo|local)'
-label = "onde fica"
+label = "where it lives"
 
 [[theme.rules]]
 weight = 2.5
 pattern = 'no lugar errado|fora do lugar'
-label = "no lugar errado"
+label = "in the wrong place"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\bmover?\b|\bmova\b|\bmoveu\b'
-label = "mover"
+label = "move"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\brenomea|nome errado'
-label = "renomear"
+label = "rename"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\bcriou? (em|no|na)\b'
-label = "criou em"
+label = "created in"
 
 [[theme.rules]]
 weight = 1.5
 pattern = '\bna pasta|\bna raiz|\bno diret[óo]rio'
-label = "pasta/raiz"
+label = "folder/root"
 
 [[theme.rules]]
 weight = 1.0
 pattern = '\bpaths?\b|\bcaminhos?\b|\bdiret[óo]rios?\b'
-label = "path/diretório"
+label = "path/directory"
 
 [[theme.rules]]
 weight = 1.0
 pattern = '\bestrutura de pasta'
-label = "estrutura de pastas"
+label = "folder structure"
 
 [[theme]]
 name = "componentes"
-description = "Componentes (endpoints, schemas, eventos, infra, serviços)"
-hint = "skills específicas de serviço, docs de contratos/eventos"
+description = ""
+hint = ""
 
 [[theme.rules]]
 weight = 2.0
@@ -256,7 +256,7 @@ label = "endpoint"
 [[theme.rules]]
 weight = 2.0
 pattern = '\brotas?\b'
-label = "rota"
+label = "route"
 
 [[theme.rules]]
 weight = 2.0
@@ -266,12 +266,12 @@ label = "schema/payload"
 [[theme.rules]]
 weight = 2.0
 pattern = '\bmigra[çc]|migrat'
-label = "migração"
+label = "migration"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\bworkers?\b|\bfilas?\b|\bqueue\b'
-label = "fila/worker"
+label = "queue/worker"
 
 [[theme.rules]]
 weight = 2.0
@@ -291,12 +291,12 @@ label = "realm/nsfw/secrets"
 [[theme.rules]]
 weight = 2.0
 pattern = '\beventos?\b|exchange|fanout|dlq'
-label = "evento/exchange"
+label = "event/exchange"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\bcolunas?\b|\btabelas?\b|\bbanco (de dados|do|da)\b|\bdatabase\b'
-label = "banco/tabela/coluna"
+label = "db/table/column"
 
 [[theme.rules]]
 weight = 1.5
@@ -306,12 +306,12 @@ label = "env"
 [[theme.rules]]
 weight = 1.0
 pattern = '\b(cache|thumbnail|hls|transcode|s3|upload)\b'
-label = "mídia/cache"
+label = "media/cache"
 
 [[theme.rules]]
 weight = 1.0
 pattern = '\bnotifica[çc]'
-label = "notificação"
+label = "notification"
 
 [[theme.rules]]
 weight = 1.0
@@ -320,13 +320,13 @@ label = "token"
 
 [[theme]]
 name = "estilo-de-codigo"
-description = "Estilo de código (exports, constantes, try/catch, nomes, convenções)"
-hint = "regras de código no AGENTS.md de cada repo / skill de convenções TS"
+description = ""
+hint = ""
 
 [[theme.rules]]
 weight = 3.0
 pattern = '\bproibid'
-label = "proibido"
+label = "forbidden"
 
 [[theme.rules]]
 weight = 2.5
@@ -341,12 +341,12 @@ label = "interface/type"
 [[theme.rules]]
 weight = 1.5
 pattern = '\btypes?\b|\btipos?\b'
-label = "type/tipo"
+label = "type"
 
 [[theme.rules]]
 weight = 1.5
 pattern = '\bm[ée]todos?\b|\bclasses?\b'
-label = "método/classe"
+label = "method/class"
 
 [[theme.rules]]
 weight = 2.0
@@ -356,7 +356,7 @@ label = "try-catch/early-return"
 [[theme.rules]]
 weight = 2.0
 pattern = 'constante|constant|hardcod'
-label = "constante/hardcode"
+label = "constant/hardcode"
 
 [[theme.rules]]
 weight = 2.0
@@ -366,27 +366,27 @@ label = "destructuring/omit"
 [[theme.rules]]
 weight = 1.5
 pattern = 'sufixo|prefixo|nomenclatura|conven[çc][ãa]o|nome de (usu[áa]rio|arquivo|vari[áa]vel|classe|metodo|m[ée]todo)'
-label = "nomes/sufixos"
+label = "names/suffixes"
 
 [[theme.rules]]
 weight = 1.5
 pattern = 'switch case|tern[áa]rio|\bif mesmo\b'
-label = "switch/ternário"
+label = "switch/ternary"
 
 [[theme.rules]]
 weight = 1.0
 pattern = '\bestilo\b|idiom[áa]tico|padr[ãa]o de c[óo]digo|boas pr[áa]ticas'
-label = "estilo"
+label = "style"
 
 [[theme]]
 name = "testes"
-description = "Testes (e2e vs mock, fixtures, organização de suite)"
-hint = "skills de teste (node-tests, django-tests), AGENTS.md de teste"
+description = ""
+hint = ""
 
 [[theme.rules]]
 weight = 2.5
 pattern = '\bt?testes?\b'
-label = "teste"
+label = "test"
 
 [[theme.rules]]
 weight = 2.5
@@ -396,7 +396,7 @@ label = "e2e"
 [[theme.rules]]
 weight = 2.0
 pattern = 'sufixo|randomiza|usu[áa]rios? de teste|sint[ée]ticos'
-label = "usuários de teste"
+label = "test users"
 
 [[theme.rules]]
 weight = 2.0
@@ -411,17 +411,17 @@ label = "fixture"
 [[theme.rules]]
 weight = 1.5
 pattern = '\bt\.(after|before)\b|promise\.resolve'
-label = "setup de teste"
+label = "test setup"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\bun[íi]tari'
-label = "teste unitário"
+label = "unit test"
 
 [[theme.rules]]
 weight = 1.5
 pattern = 'cobertura|node:test|vitest|jest\b'
-label = "runner/cobertura"
+label = "runner/coverage"
 
 [[theme.rules]]
 weight = 1.5
@@ -431,12 +431,12 @@ label = "suite/assertion"
 [[theme.rules]]
 weight = 1.5
 pattern = 'levantando o app|sobe o app|sem mock'
-label = "teste real vs mock"
+label = "real app vs mock"
 
 [[theme]]
 name = "processo"
-description = "Processo (git, branches, conflitos, deploy)"
-hint = "AGENTS.md (git/deploy), skills de processo"
+description = ""
+hint = ""
 
 [[theme.rules]]
 weight = 2.5
@@ -446,7 +446,7 @@ label = "cherry-pick"
 [[theme.rules]]
 weight = 2.0
 pattern = '\bconflitos?\b'
-label = "conflito de merge"
+label = "merge conflict"
 
 [[theme.rules]]
 weight = 2.0
@@ -475,8 +475,8 @@ label = "push/PR"
 
 [[theme]]
 name = "skills-e-agents-md"
-description = "Skills e AGENTS.md (regras ignoradas, docs faltando, prompts)"
-hint = "as próprias skills e AGENTS.md (regras não estão sendo seguidas)"
+description = ""
+hint = ""
 
 [[theme.rules]]
 weight = 3.0
@@ -491,17 +491,17 @@ label = "AGENTS.md/CLAUDE.md"
 [[theme.rules]]
 weight = 2.5
 pattern = '\bregras?\b'
-label = "regra"
+label = "rule"
 
 [[theme.rules]]
 weight = 2.5
 pattern = '\bignor(o|ou|ando|e)\b|n[ãa]o (leu|seguiu|respeitou|olhou|viu|obedeceu)'
-label = "ignorou"
+label = "ignored"
 
 [[theme.rules]]
 weight = 2.0
 pattern = '\bdocument|\bdocs/|\breadme\b'
-label = "documentação"
+label = "documentation"
 
 [[theme.rules]]
 weight = 2.0
@@ -511,17 +511,17 @@ label = "prompt"
 [[theme.rules]]
 weight = 1.5
 pattern = '\blembra(r|)\b|\besquece|esqueceu'
-label = "lembrar/esquecer"
+label = "remember/forget"
 
 [[theme.rules]]
 weight = 1.0
 pattern = '\bagentes?\b'
-label = "agente"
+label = "agent"
 
 [[theme]]
 name = "harness"
-description = "Harness (OpenCode/Claude Code, permissions, docker, agentes)"
-hint = "config do OpenCode (agentes, permissions, skills de harness)"
+description = ""
+hint = ""
 
 [[theme.rules]]
 weight = 3.0
@@ -551,17 +551,17 @@ label = "docker"
 [[theme.rules]]
 weight = 1.5
 pattern = '\btokens?\b|\bcontexto\b'
-label = "tokens/contexto"
+label = "tokens/context"
 
 [[theme.rules]]
 weight = 1.5
 pattern = '\btools?\b|ferramenta|tool ?calling'
-label = "tool/ferramenta"
+label = "tool"
 
 [[theme.rules]]
 weight = 1.0
 pattern = '\bsess[ãa]os?\b'
-label = "sessão"
+label = "session"
 
 [noise]
 min_len = 15
