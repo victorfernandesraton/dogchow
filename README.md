@@ -5,6 +5,34 @@
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 
+## Why
+
+Every time you correct an AI agent — "no, don't mock that", "I told you to run
+the real tests" — that feedback evaporates with the session. A week later a
+different session (or a different agent) makes the same mistake, and you
+explain it again. The knowledge exists, but it lives locked inside your session
+history instead of inside the rules your agents actually follow.
+
+chow closes that loop. It reads your **real user interactions** (your message +
+the agent's reply, the pair) from **OpenCode** (`~/.local/share/opencode`)
+and **Claude Code** (`~/.claude/projects/*`) sessions, curates out the noise
+(approvals, warmups, menu picks) and produces a single self-contained
+**dossier** for organic judgment: for each recurring pain, you decide what it
+should become —
+
+* **doc** — a rule in `AGENTS.md`/`README.md`
+* **agentic** — a subagent/agent instruction
+* **harness** — a config change in OpenCode
+* **code** — an actual fix in the codebase
+* or **nothing** — a one-off that doesn't generalize
+
+The thesis: **the material is already there** — you've been writing the
+requirements document all along, one complaint at a time. chow curates it;
+the judgment is yours, from reading. No mandatory heuristic decides for you:
+the built-in lexicon only surfaces *hints* (recurring-pain statistics by
+theme), and every claim in the report is backed by evidence ids you can
+inspect and reject.
+
 ## Install
 
 ```bash
