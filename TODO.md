@@ -13,7 +13,8 @@ agente com assinatura própria". Ordem por valor; marque ao concluir.
       Sem rede, sem dependências.
 - [ ] **CI GitHub Actions** — rodar testes nas versões 3.12/3.13/3.14 + badge
       no README.
-- [ ] **Lint + type-check** — ruff (estrito) + pyright/mypy; CI obrigatório.
+- [x] **Lint + type-check** — ruff + ty no grupo dev, zero avisos;
+      falta só o CI rodá-los.
 - [ ] **`CHANGELOG.md`** — narrativa por release, à mão (as tags assinadas
       v0.1.0 → v0.11.0 já contam a história).
 - [ ] **Publicar no PyPI** (aguardando decisão de nome público) — `pipx/uvx install` direto do registro; primeira

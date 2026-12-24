@@ -17,3 +17,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["chow"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.8",
+    "ty>=1.5.0",
+]

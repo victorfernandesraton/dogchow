@@ -8,13 +8,28 @@ from chow.brief import render_report
 from chow.lexicon import default_lexicon_path, load_lexicon
 
 CURATED = [
-    {"id": "a1", "session_id": "s1", "session_title": "T1", "repo": "popbff",
-     "date": "2026-12-01", "time_ms": 1000,
-     "text": "nada de mock, teste levantando o app", "reply": "Ajusto agora.",
-     "actions": ["edit: src/app.ts"]},
-    {"id": "c3", "session_id": "s2", "session_title": "T2", "repo": "popapi",
-     "date": "2026-12-02", "time_ms": 3000,
-     "text": "o gate de CTA é no BFF", "reply": "Entendi.", "actions": []},
+    {
+        "id": "a1",
+        "session_id": "s1",
+        "session_title": "T1",
+        "repo": "popbff",
+        "date": "2026-12-01",
+        "time_ms": 1000,
+        "text": "nada de mock, teste levantando o app",
+        "reply": "Ajusto agora.",
+        "actions": ["edit: src/app.ts"],
+    },
+    {
+        "id": "c3",
+        "session_id": "s2",
+        "session_title": "T2",
+        "repo": "popapi",
+        "date": "2026-12-02",
+        "time_ms": 3000,
+        "text": "o gate de CTA é no BFF",
+        "reply": "Entendi.",
+        "actions": [],
+    },
 ]
 
 
@@ -28,9 +43,15 @@ class TestReport(unittest.TestCase):
         self._tmp.cleanup()
 
     def _render(self, group="session", cap=40):
-        return render_report(CURATED, self.root, lex=self.lex,
-                             top_per_theme=6, lang="en", group=group,
-                             dossier_cap=cap)
+        return render_report(
+            CURATED,
+            self.root,
+            lex=self.lex,
+            top_per_theme=6,
+            lang="en",
+            group=group,
+            dossier_cap=cap,
+        )
 
     def test_taxonomia_presente(self):
         text = self._render()
@@ -41,8 +62,8 @@ class TestReport(unittest.TestCase):
     def test_estatisticas_por_padrao(self):
         text = self._render()
         self.assertIn("## Recurring pain points (statistics)", text)
-        self.assertIn("| tests — Tests (", text)   # ranking automático
-        self.assertIn("evidence: [a1]", text)      # diretriz com id
+        self.assertIn("| tests — Tests (", text)  # ranking automático
+        self.assertIn("evidence: [a1]", text)  # diretriz com id
 
     def test_nenhuma_mencao_a_signals(self):
         text = self._render()

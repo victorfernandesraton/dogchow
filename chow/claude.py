@@ -12,9 +12,9 @@ resultados de tool são ignorados.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from datetime import datetime
 from pathlib import Path
-from typing import Iterator
 
 DEFAULT_PROJECTS = Path.home() / ".claude" / "projects"
 
@@ -66,7 +66,7 @@ def _iso_to_ms(ts: object) -> int | None:
     if not isinstance(ts, str):
         return None
     try:
-        dt = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(ts)
     except ValueError:
         return None
     return int(dt.timestamp() * 1000)
@@ -134,23 +134,33 @@ def extract_claude(
                             "reply": "",
                             "actions": [],
                         }
-                    elif (kind == "assistant" and not obj.get("isSidechain")
-                          and pending is not None):
+                    elif (
+                        kind == "assistant"
+                        and not obj.get("isSidechain")
+                        and pending is not None
+                    ):
                         msg = obj.get("message")
                         if not isinstance(msg, dict):
                             continue
                         t = _content_text(msg.get("content"))
                         if t.strip() and len(pending["reply"]) < REPLY_LIMIT:
                             pending["reply"] = _truncate(
-                                (pending["reply"] + " " + t).strip())
+                                (pending["reply"] + " " + t).strip()
+                            )
                         content = msg.get("content")
                         if isinstance(content, list):
                             base_dir = pending["directory"].rstrip("/") + "/"
                             for block in content:
-                                if isinstance(block, dict) and block.get("type") == "tool_use":
+                                if (
+                                    isinstance(block, dict)
+                                    and block.get("type") == "tool_use"
+                                ):
                                     a = _action_from_block(block, base_dir)
-                                    if a and a not in pending["actions"] \
-                                            and len(pending["actions"]) < 8:
+                                    if (
+                                        a
+                                        and a not in pending["actions"]
+                                        and len(pending["actions"]) < 8
+                                    ):
                                         pending["actions"].append(a)
             if pending is not None:
                 yield pending

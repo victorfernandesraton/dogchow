@@ -17,6 +17,7 @@ from .i18n import _, current_lang
 from .lexicon import Lexicon
 from .scope import Scope, display_name
 
+
 def _pick(meta: dict[str, str]) -> str:
     """Texto do idioma atual: dado do TOML é EN; PT sai do catálogo gettext."""
     lang = current_lang()
@@ -76,15 +77,12 @@ def render_markdown(
     args: dict,
     lex: Lexicon | None = None,
 ) -> str:
-    root_name = scope.root.name
     by_repo_msgs: Counter[str] = Counter(m["repo"] for m in msgs)
     by_repo_cands: Counter[str] = Counter(m["repo"] for m in candidates)
     by_theme_cands: Counter[str] = Counter(
         m["top_theme"] for m in candidates if m["top_theme"]
     )
-    by_month: Counter[str] = Counter(
-        _fmt_date(m["time_ms"])[:7] for m in candidates
-    )
+    by_month: Counter[str] = Counter(_fmt_date(m["time_ms"])[:7] for m in candidates)
     theme_terms: dict[str, Counter[str]] = defaultdict(Counter)
     for m in candidates:
         if m["top_theme"]:
@@ -93,24 +91,39 @@ def render_markdown(
     lines: list[str] = []
     lines.append(_("# Agent-session feedback analysis"))
     lines.append("")
-    lines.append(_("Generated on {when} by `chow`.").format(
-        when=f"{datetime.now():%Y-%m-%d %H:%M}"))
+    lines.append(
+        _("Generated on {when} by `chow`.").format(
+            when=f"{datetime.now():%Y-%m-%d %H:%M}"
+        )
+    )
     lines.append("")
     lines.append(_("## Parameters"))
     lines.append("")
     lines.append(_("- **Root:** `{root}`").format(root=scope.root))
     lines.append(_("- **Window:** since {since}").format(since=args["since_desc"]))
-    lines.append(_("- **Sources:** {sources}").format(sources=", ".join(args["sources"])))
-    lines.append(_("- **Excluded:** {excluded}").format(
-        excluded=", ".join(args["exclude"]) or "—"))
-    lines.append(_("- **Complaint threshold:** {threshold}").format(
-        threshold=args["threshold"]))
+    lines.append(
+        _("- **Sources:** {sources}").format(sources=", ".join(args["sources"]))
+    )
+    lines.append(
+        _("- **Excluded:** {excluded}").format(
+            excluded=", ".join(args["exclude"]) or "—"
+        )
+    )
+    lines.append(
+        _("- **Complaint threshold:** {threshold}").format(threshold=args["threshold"])
+    )
     lines.append("")
     lines.append(_("## Summary"))
     lines.append("")
     lines.append(_("- {n} sessions considered").format(n=args["n_sessions"]))
-    lines.append(_("- {n} of your messages kept (after noise filtering)").format(n=len(msgs)))
-    lines.append(_("- **{n} candidates** for complaint / change request").format(n=len(candidates)))
+    lines.append(
+        _("- {n} of your messages kept (after noise filtering)").format(n=len(msgs))
+    )
+    lines.append(
+        _("- **{n} candidates** for complaint / change request").format(
+            n=len(candidates)
+        )
+    )
     lines.append("")
 
     # Ranking por tema
@@ -121,9 +134,7 @@ def render_markdown(
     themes_order = [t.name for t in lex.themes] if lex else []
     ranked = sorted(themes_order, key=lambda t: -by_theme_cands[t])
     for i, theme in enumerate(ranked, 1):
-        terms = ", ".join(
-            _(t) for t, _c in theme_terms[theme].most_common(6)
-        ) or "—"
+        terms = ", ".join(_(t) for t, _c in theme_terms[theme].most_common(6)) or "—"
         display = theme_name(theme, lex)
         lines.append(f"| {i} | {display} | {by_theme_cands[theme]} | {terms} |")
     no_theme = sum(1 for m in candidates if not m["top_theme"])
@@ -167,7 +178,9 @@ def render_markdown(
         lines.append("")
         for m in strong:
             repo = display_name(m["repo"], scope)
-            lines.append(f"- [{m.get('id', '')}] **{repo}** · {_fmt_date(m['time_ms'])}")
+            lines.append(
+                f"- [{m.get('id', '')}] **{repo}** · {_fmt_date(m['time_ms'])}"
+            )
             lines.append(f"  > “{_quote(m['text'], 300)}”")
         lines.append("")
 
@@ -176,7 +189,9 @@ def render_markdown(
     lines.append("")
     lines.append(_("| Repository | Kept messages | Candidates |"))
     lines.append("|-------------|--------------------|------------|")
-    for repo in sorted(set(by_repo_msgs) | set(by_repo_cands), key=lambda r: -by_repo_cands[r]):
+    for repo in sorted(
+        set(by_repo_msgs) | set(by_repo_cands), key=lambda r: -by_repo_cands[r]
+    ):
         lines.append(
             f"| {display_name(repo, scope)} | {by_repo_msgs[repo]} | {by_repo_cands[repo]} |"
         )
@@ -217,6 +232,4 @@ def write_json(path: Path, msgs: list[dict], candidates: list[dict]) -> None:
         "candidates": [slim(m) for m in candidates],
         "messages": [slim(m) for m in msgs],
     }
-    path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")

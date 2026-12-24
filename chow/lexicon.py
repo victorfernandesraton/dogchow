@@ -109,7 +109,7 @@ def default_lexicon_path() -> Path:
 
 def user_lexicon_path() -> Path:
     base = Path.home() / ".config"
-    if (xdg := __import__("os").environ.get("XDG_CONFIG_HOME")):
+    if xdg := __import__("os").environ.get("XDG_CONFIG_HOME"):
         base = Path(xdg)
     return base / "chow" / "lexicon.toml"
 
@@ -165,6 +165,7 @@ def _load_layer(data: dict, lex: Lexicon) -> None:
             lex._by_name[name] = theme
         else:
             theme = existing
+
         def _lang_dict(value) -> dict[str, str]:
             # string → aplica nos dois idiomas; tabela {pt=..., en=...} → por idioma
             if isinstance(value, dict):
@@ -172,6 +173,7 @@ def _load_layer(data: dict, lex: Lexicon) -> None:
             if isinstance(value, str) and value:
                 return {"en": value}  # configs são EN; PT vem do gettext
             return {}
+
         theme.display.update(_lang_dict(t.get("display")))
         theme.description.update(_lang_dict(t.get("description")))
         theme.hint.update(_lang_dict(t.get("hint")))

@@ -109,9 +109,13 @@ def resolve_scope(root: Path, exclude: list[str]) -> Scope:
     if g.is_file():
         # root de submódulo: subdiretórios não são repos
         return Scope(
-            root=root, names={"."}, dirs={},
-            is_submodule=True, superproject=_superproject_from_gitfile(root),
-            n_submodules=0, is_repo=True,
+            root=root,
+            names={"."},
+            dirs={},
+            is_submodule=True,
+            superproject=_superproject_from_gitfile(root),
+            n_submodules=0,
+            is_repo=True,
         )
 
     if not g.exists():
@@ -123,14 +127,22 @@ def resolve_scope(root: Path, exclude: list[str]) -> Scope:
     known.update(load_repos_toml(root))
     # subdiretórios de 1º nível existentes em disco cobrem repos fora dos dois
     for child in sorted(root.iterdir()):
-        if child.is_dir() and not child.name.startswith(".") and child.name not in known:
+        if (
+            child.is_dir()
+            and not child.name.startswith(".")
+            and child.name not in known
+        ):
             known[child.name] = child
     known = {k: v for k, v in known.items() if k not in excl}
     n_sub = len(gitmodules_paths(root))
     return Scope(
-        root=root, names=set(known) | {"."}, dirs=known,
-        is_submodule=False, superproject=None,
-        n_submodules=n_sub, is_repo=True,
+        root=root,
+        names=set(known) | {"."},
+        dirs=known,
+        is_submodule=False,
+        superproject=None,
+        n_submodules=n_sub,
+        is_repo=True,
     )
 
 
@@ -170,6 +182,7 @@ def normalize_directory(path: str, scope: Scope) -> str | None:
 
 def display_name(repo: str, scope: Scope) -> str:
     from .i18n import _
+
     if repo == ".":
         return f"{scope.root.name} ({_('root')})"
     return repo
@@ -177,10 +190,12 @@ def display_name(repo: str, scope: Scope) -> str:
 
 def describe_context(scope: Scope) -> str:
     from .i18n import _
+
     if scope.is_submodule:
         if scope.superproject:
             return _("submodule root (submodule of {super})").format(
-                super=scope.superproject)
+                super=scope.superproject
+            )
         return _("submodule root")
     if scope.is_repo and scope.n_submodules:
         return _("superproject with {n} submodules").format(n=scope.n_submodules)

@@ -18,7 +18,9 @@ from pathlib import Path
 
 LOCALE_DIR = Path(__file__).resolve().parent / "locale"
 _DOMAIN = "chow"
-_translation: gettext.NullTranslations | gettext.GNUTranslations | None = None
+_translation: gettext.NullTranslations | gettext.GNUTranslations = (
+    gettext.NullTranslations()
+)
 _current = "en"
 
 

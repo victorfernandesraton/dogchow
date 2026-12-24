@@ -8,27 +8,25 @@ dossier.md e report.md (o documento único de julgamento orgânico).
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import re
 import shutil
 import subprocess
 import sys
-from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import __version__
-from .agentsdoc import inject as inject_agents_doc, render_snippet
+from .agentsdoc import inject as inject_agents_doc
+from .agentsdoc import render_snippet
 from .brief import render_report, write_report
 from .claude import extract_claude
 from .dossier import render_digest
 from .evidence import (
     filter_candidates,
     make_id,
-    render as render_evidence,
-    write_candidates,
 )
+from .evidence import render as render_evidence
 from .i18n import _, set_lang
 from .interactions import (
     curated,
@@ -37,13 +35,11 @@ from .interactions import (
     write_interactions,
 )
 from .lexicon import (
-    default_lexicon_path,
     discover_lexicon_paths,
     init_lexicon,
     load_lexicon,
 )
 from .opencode import extract_opencode
-from .report import render_markdown, theme_name, theme_title, write_json
 from .scope import describe_context, git_toplevel, normalize_directory, resolve_scope
 
 ARTIFACTS = ("interactions.json", "report.md")
@@ -65,8 +61,12 @@ def parse_since(value: str) -> tuple[int, str]:
     m = re.fullmatch(r"(\d+)\s*(d|w|m|y)", value)
     if m:
         n, unit = int(m.group(1)), m.group(2)
-        delta = {"d": timedelta(days=n), "w": timedelta(weeks=n),
-                 "m": timedelta(days=n * 30), "y": timedelta(days=n * 365)}[unit]
+        delta = {
+            "d": timedelta(days=n),
+            "w": timedelta(weeks=n),
+            "m": timedelta(days=n * 30),
+            "y": timedelta(days=n * 365),
+        }[unit]
         dt = datetime.now() - delta
         return int(dt.timestamp() * 1000), f"{n}{unit} ({dt:%Y-%m-%d})"
     try:
@@ -74,8 +74,10 @@ def parse_since(value: str) -> tuple[int, str]:
         return int(dt.timestamp() * 1000), value
     except ValueError:
         raise argparse.ArgumentTypeError(
-            _("invalid --since: {value!r} (use '90d', '12w', '6m', '1y' or "
-              "YYYY-MM-DD)").format(value=value)
+            _(
+                "invalid --since: {value!r} (use '90d', '12w', '6m', '1y' or "
+                "YYYY-MM-DD)"
+            ).format(value=value)
         )
 
 
@@ -86,38 +88,84 @@ def _resolve_root(explicit: Path | None) -> Path:
 
 
 def _add_analysis_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--root", type=Path, default=None,
-                   help=_("project root to analyze (default: git toplevel of cwd; "
-                          "artifacts go to <root>/.chow/)"))
-    p.add_argument("--since", type=str, default="90d",
-                   help=_("window: '90d', '12w', '6m', '1y' or YYYY-MM-DD (default: 90d)"))
-    p.add_argument("--source", choices=["opencode", "claude", "both"], default="both",
-                   help=_("session sources (default: both)"))
-    p.add_argument("--exclude", type=str, default="app,metrics-hub",
-                   help=_("excluded repos, comma-separated (default: app,metrics-hub)"))
-    p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto",
-                   help=_("language of generated artifacts (default: auto = system "
-                          "locale, via gettext)"))
-    p.add_argument("--db", type=Path, default=None,
-                   help=_("OpenCode DB path (default: $OPENCODE_DB or "
-                          "~/.local/share/opencode/opencode.db)"))
-    p.add_argument("--claude-dir", type=Path, default=None,
-                   help=_("Claude Code projects dir (default: $CLAUDE_PROJECTS or "
-                          "~/.claude/projects)"))
-    p.add_argument("--lexicon", type=Path, default=None,
-                   help=_("TOML lexicon to extend/override (on top of: package, "
-                          "~/.config/chow/ and <root>/.chow.toml)"))
+    p.add_argument(
+        "--root",
+        type=Path,
+        default=None,
+        help=_(
+            "project root to analyze (default: git toplevel of cwd; "
+            "artifacts go to <root>/.chow/)"
+        ),
+    )
+    p.add_argument(
+        "--since",
+        type=str,
+        default="90d",
+        help=_("window: '90d', '12w', '6m', '1y' or YYYY-MM-DD (default: 90d)"),
+    )
+    p.add_argument(
+        "--source",
+        choices=["opencode", "claude", "both"],
+        default="both",
+        help=_("session sources (default: both)"),
+    )
+    p.add_argument(
+        "--exclude",
+        type=str,
+        default="app,metrics-hub",
+        help=_("excluded repos, comma-separated (default: app,metrics-hub)"),
+    )
+    p.add_argument(
+        "--lang",
+        choices=["auto", "pt", "en"],
+        default="auto",
+        help=_(
+            "language of generated artifacts (default: auto = system "
+            "locale, via gettext)"
+        ),
+    )
+    p.add_argument(
+        "--db",
+        type=Path,
+        default=None,
+        help=_(
+            "OpenCode DB path (default: $OPENCODE_DB or "
+            "~/.local/share/opencode/opencode.db)"
+        ),
+    )
+    p.add_argument(
+        "--claude-dir",
+        type=Path,
+        default=None,
+        help=_(
+            "Claude Code projects dir (default: $CLAUDE_PROJECTS or ~/.claude/projects)"
+        ),
+    )
+    p.add_argument(
+        "--lexicon",
+        type=Path,
+        default=None,
+        help=_(
+            "TOML lexicon to extend/override (on top of: package, "
+            "~/.config/chow/ and <root>/.chow.toml)"
+        ),
+    )
 
 
 def _extract_messages(args, scope, cutoff_ms: int, sources: list[str]) -> list[dict]:
     raw: list[dict] = []
     if "opencode" in sources:
-        db = args.db or Path(os.environ.get(
-            "OPENCODE_DB", "~/.local/share/opencode/opencode.db")).expanduser()
+        db = (
+            args.db
+            or Path(
+                os.environ.get("OPENCODE_DB", "~/.local/share/opencode/opencode.db")
+            ).expanduser()
+        )
         raw.extend(extract_opencode(str(scope.root), cutoff_ms, db))
     if "claude" in sources:
         cdir = args.claude_dir or (
-            Path(os.environ["CLAUDE_PROJECTS"]) if os.environ.get("CLAUDE_PROJECTS")
+            Path(os.environ["CLAUDE_PROJECTS"])
+            if os.environ.get("CLAUDE_PROJECTS")
             else Path("~/.claude/projects").expanduser()
         )
         raw.extend(extract_claude(str(scope.root), cutoff_ms, cdir))
@@ -129,10 +177,15 @@ def _prepare(args):
     args.root = _resolve_root(args.root)
     cutoff_ms, since_desc = parse_since(args.since)
     exclude = [e.strip() for e in args.exclude.split(",") if e.strip()]
-    sources = {"both": ["opencode", "claude"], "opencode": ["opencode"],
-               "claude": ["claude"]}[args.source]
+    sources = {
+        "both": ["opencode", "claude"],
+        "opencode": ["opencode"],
+        "claude": ["claude"],
+    }[args.source]
     scope = resolve_scope(args.root, exclude)
-    lex = load_lexicon(discover_lexicon_paths(args.root, getattr(args, "lexicon", None)))
+    lex = load_lexicon(
+        discover_lexicon_paths(args.root, getattr(args, "lexicon", None))
+    )
     return cutoff_ms, since_desc, exclude, sources, scope, lex
 
 
@@ -152,7 +205,7 @@ def _curate(args, scope, lex, cutoff_ms: int, sources: list[str]) -> list[dict]:
 
 def run_curate(args) -> int:
     set_lang(args.lang)
-    cutoff_ms, since_desc, exclude, sources, scope, lex = _prepare(args)
+    cutoff_ms, since_desc, _exclude, sources, scope, lex = _prepare(args)
     print(_("Context: {}").format(describe_context(scope)))
 
     interactions = _curate(args, scope, lex, cutoff_ms, sources)
@@ -162,14 +215,27 @@ def run_curate(args) -> int:
 
     curated_list = curated(interactions)
     report_path = out_dir / "report.md"
-    write_report(curated_list, args.root, report_path, lex=lex,
-                 lang=args.lang, title=f"{args.root.name} · {since_desc}")
+    write_report(
+        curated_list,
+        args.root,
+        report_path,
+        lex=lex,
+        lang=args.lang,
+        title=f"{args.root.name} · {since_desc}",
+    )
 
     noisy = len(interactions) - len(curated_list)
-    print(_("Interactions: {total} (curated: {kept}, marked noisy: {noisy}) "
-            "· Sessions: {sessions}").format(
-        total=len(interactions), kept=len(curated_list), noisy=noisy,
-        sessions=len({m.get("session_id") for m in interactions})))
+    print(
+        _(
+            "Interactions: {total} (curated: {kept}, marked noisy: {noisy}) "
+            "· Sessions: {sessions}"
+        ).format(
+            total=len(interactions),
+            kept=len(curated_list),
+            noisy=noisy,
+            sessions=len({m.get("session_id") for m in interactions}),
+        )
+    )
     print()
     print(_("Report: {path}").format(path=report_path.resolve()))
     print(_("Data:    {path}").format(path=(_interactions_path(args.root)).resolve()))
@@ -182,17 +248,35 @@ def run_curate(args) -> int:
 def run_report(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="chow report",
-        description=_("Regenerate/print report.md — the single judgment "
-                      "document (task, taxonomy, interactions)."))
+        description=_(
+            "Regenerate/print report.md — the single judgment "
+            "document (task, taxonomy, interactions)."
+        ),
+    )
     p.add_argument("--root", type=Path, default=None)
-    p.add_argument("--json", type=Path, default=None,
-                   help=_("input interactions.json (default: <root>/.chow/interactions.json)"))
-    p.add_argument("--group", choices=["session", "score"], default="session",
-                   help=_("interactions grouped by session or flat (default: session)"))
-    p.add_argument("--dossier", type=int, default=40,
-                   help=_("max interactions embedded (default: 40)"))
-    p.add_argument("--stdout", action="store_true",
-                   help=_("print to stdout instead of writing report.md"))
+    p.add_argument(
+        "--json",
+        type=Path,
+        default=None,
+        help=_("input interactions.json (default: <root>/.chow/interactions.json)"),
+    )
+    p.add_argument(
+        "--group",
+        choices=["session", "score"],
+        default="session",
+        help=_("interactions grouped by session or flat (default: session)"),
+    )
+    p.add_argument(
+        "--dossier",
+        type=int,
+        default=40,
+        help=_("max interactions embedded (default: 40)"),
+    )
+    p.add_argument(
+        "--stdout",
+        action="store_true",
+        help=_("print to stdout instead of writing report.md"),
+    )
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
     args = p.parse_args(argv)
     set_lang(args.lang)
@@ -202,8 +286,9 @@ def run_report(argv: list[str]) -> int:
         p.error(f"{src} {_('does not exist — run')} 'chow' {_('first.')}")
     interactions, _meta = load_interactions(src)
     lex = load_lexicon(discover_lexicon_paths(root, None))
-    text = render_report(curated(interactions), root, lex=lex,
-                         group=args.group, dossier_cap=args.dossier)
+    text = render_report(
+        curated(interactions), root, lex=lex, group=args.group, dossier_cap=args.dossier
+    )
     if args.stdout:
         sys.stdout.write(text)
         return 0
@@ -217,18 +302,29 @@ def run_report(argv: list[str]) -> int:
 def run_digest(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="chow digest",
-        description=_("Context onboarding for a session in a repo: recent curated "
-                      "decisions, rules already adopted (AGENTS.md) and stack "
-                      "neighbours. Print or write digest.md."))
-    p.add_argument("repo", nargs="?", default=None,
-                   help=_("repo key to focus (default: whole root scope; '.' = root)"))
+        description=_(
+            "Context onboarding for a session in a repo: recent curated "
+            "decisions, rules already adopted (AGENTS.md) and stack "
+            "neighbours. Print or write digest.md."
+        ),
+    )
+    p.add_argument(
+        "repo",
+        nargs="?",
+        default=None,
+        help=_("repo key to focus (default: whole root scope; '.' = root)"),
+    )
     p.add_argument("--root", type=Path, default=None)
-    p.add_argument("--json", type=Path, default=None,
-                   help=_("input interactions.json"))
-    p.add_argument("--since", type=int, default=None,
-                   help=_("only interactions from the last N days"))
-    p.add_argument("--max", type=int, default=15,
-                   help=_("max decisions embedded (default: 15)"))
+    p.add_argument("--json", type=Path, default=None, help=_("input interactions.json"))
+    p.add_argument(
+        "--since",
+        type=int,
+        default=None,
+        help=_("only interactions from the last N days"),
+    )
+    p.add_argument(
+        "--max", type=int, default=15, help=_("max decisions embedded (default: 15)")
+    )
     p.add_argument("--stdout", action="store_true")
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
     args = p.parse_args(argv)
@@ -238,8 +334,13 @@ def run_digest(argv: list[str]) -> int:
     if not src.is_file():
         p.error(f"{src} {_('does not exist — run')} 'chow' {_('first.')}")
     interactions, _meta = load_interactions(src)
-    text = render_digest(interactions, root, repo=args.repo,
-                         since_days=args.since, max_decisions=args.max)
+    text = render_digest(
+        interactions,
+        root,
+        repo=args.repo,
+        since_days=args.since,
+        max_decisions=args.max,
+    )
     if args.stdout:
         sys.stdout.write(text)
         return 0
@@ -257,22 +358,36 @@ def run_digest(argv: list[str]) -> int:
 def run_evidence(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="chow evidence",
-        description=_("Filterable evidence table (csv/tsv) — scores interactions "
-                      "with the signal layer; cite evidence by `id`."),
+        description=_(
+            "Filterable evidence table (csv/tsv) — scores interactions "
+            "with the signal layer; cite evidence by `id`."
+        ),
     )
     p.add_argument("--root", type=Path, default=None)
-    p.add_argument("--json", type=Path, default=None,
-                   help=_("input interactions.json"))
+    p.add_argument("--json", type=Path, default=None, help=_("input interactions.json"))
     p.add_argument("--format", choices=["csv", "tsv"], default="csv")
-    p.add_argument("--theme", type=str, default=None,
-                   help=_("only candidates of these themes (comma-separated)"))
-    p.add_argument("--repo", type=str, default=None,
-                   help=_("only candidates of these repos (comma-separated)"))
-    p.add_argument("--min-score", type=float, default=2.0,
-                   help=_("min complaint_score (default: 2)"))
+    p.add_argument(
+        "--theme",
+        type=str,
+        default=None,
+        help=_("only candidates of these themes (comma-separated)"),
+    )
+    p.add_argument(
+        "--repo",
+        type=str,
+        default=None,
+        help=_("only candidates of these repos (comma-separated)"),
+    )
+    p.add_argument(
+        "--min-score",
+        type=float,
+        default=2.0,
+        help=_("min complaint_score (default: 2)"),
+    )
     p.add_argument("--limit", type=int, default=0, help=_("max rows (0 = all)"))
-    p.add_argument("--out", type=Path, default=None,
-                   help=_("write to file instead of stdout"))
+    p.add_argument(
+        "--out", type=Path, default=None, help=_("write to file instead of stdout")
+    )
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
     args = p.parse_args(argv)
     set_lang(args.lang)
@@ -290,28 +405,36 @@ def run_evidence(argv: list[str]) -> int:
         m["complaint_score"] = m.get("complaint_score", 0)
         if m["complaint_score"] >= args.min_score:
             scored.append(m)
-    scored.sort(key=lambda m: (-m["complaint_score"], m.get("date", ""), m.get("id", "")))
+    scored.sort(
+        key=lambda m: (-m["complaint_score"], m.get("date", ""), m.get("id", ""))
+    )
     scored = filter_candidates(scored, theme=args.theme, repo=args.repo)
     if args.limit:
-        scored = scored[:args.limit]
+        scored = scored[: args.limit]
     text = render_evidence(scored, fmt=args.format)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(text, encoding="utf-8")
-        print(_("{n} evidence rows written to {path}").format(
-            n=len(scored), path=args.out.resolve()))
+        print(
+            _("{n} evidence rows written to {path}").format(
+                n=len(scored), path=args.out.resolve()
+            )
+        )
     else:
         sys.stdout.write(text)
     return 0
 
 
-
-
 def run_init(argv: list[str]) -> int:
-    p = argparse.ArgumentParser(prog="chow init",
-                                description=_("Copy the bundled lexicon.toml for editing."))
-    p.add_argument("out", nargs="?", default="lexicon.toml",
-                   help=_("where to write (default: ./lexicon.toml)"))
+    p = argparse.ArgumentParser(
+        prog="chow init", description=_("Copy the bundled lexicon.toml for editing.")
+    )
+    p.add_argument(
+        "out",
+        nargs="?",
+        default="lexicon.toml",
+        help=_("where to write (default: ./lexicon.toml)"),
+    )
     args = p.parse_args(argv)
     out = Path(args.out)
     if out.exists():
@@ -325,15 +448,22 @@ def run_init(argv: list[str]) -> int:
 def run_agents_doc(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="chow init-agents",
-        description=_("Insert/update (idempotently, between markers) a block "
-                      "documenting chow in the project's AGENTS.md."),
+        description=_(
+            "Insert/update (idempotently, between markers) a block "
+            "documenting chow in the project's AGENTS.md."
+        ),
     )
     p.add_argument("--root", type=Path, default=None)
-    p.add_argument("--file", type=Path, default=None,
-                   help=_("target file (default: <root>/AGENTS.md)"))
+    p.add_argument(
+        "--file",
+        type=Path,
+        default=None,
+        help=_("target file (default: <root>/AGENTS.md)"),
+    )
     p.add_argument("--lang", choices=["auto", "pt", "en"], default="auto")
-    p.add_argument("--dry-run", action="store_true",
-                   help=_("show the block without writing"))
+    p.add_argument(
+        "--dry-run", action="store_true", help=_("show the block without writing")
+    )
     args = p.parse_args(argv)
     set_lang(args.lang)
     root = _resolve_root(args.root)
@@ -343,8 +473,9 @@ def run_agents_doc(argv: list[str]) -> int:
         print(f"[dry-run] {_('target')}: {target}")
         return 0
     created, _snippet = inject_agents_doc(root, target)
-    print(_("{}: {}").format(_("created") if created else _("updated"),
-                             target.resolve()))
+    print(
+        _("{}: {}").format(_("created") if created else _("updated"), target.resolve())
+    )
     print(_("Block between <!-- chow:start --> and <!-- chow:end --> (idempotent)."))
     return 0
 
@@ -354,10 +485,15 @@ def run_clean(argv: list[str]) -> int:
         prog="chow clean",
         description=_("Remove the artifacts generated by chow (<root>/.chow/)."),
     )
-    p.add_argument("--root", type=Path, default=None,
-                   help=_("project root (default: git toplevel of cwd)"))
-    p.add_argument("--dry-run", action="store_true",
-                   help=_("only show what would be removed"))
+    p.add_argument(
+        "--root",
+        type=Path,
+        default=None,
+        help=_("project root (default: git toplevel of cwd)"),
+    )
+    p.add_argument(
+        "--dry-run", action="store_true", help=_("only show what would be removed")
+    )
     args = p.parse_args(argv)
     root = _resolve_root(args.root)
     resdir = root / ".chow"
@@ -366,8 +502,11 @@ def run_clean(argv: list[str]) -> int:
         print(_("Nothing to clean in {path}").format(path=resdir))
         return 0
     for f in targets:
-        print(("{}: {}").format(_("[dry-run] would remove") if args.dry_run
-                                else _("removed"), f))
+        print(
+            ("{}: {}").format(
+                _("[dry-run] would remove") if args.dry_run else _("removed"), f
+            )
+        )
     if not args.dry_run:
         for f in targets:
             f.unlink()
@@ -385,6 +524,7 @@ def _uv_receipt_source() -> str | None:
         return None
     try:
         import tomllib
+
         data = tomllib.loads(receipt.read_text(encoding="utf-8"))
     except (OSError, tomllib.TOMLDecodeError):
         return None
@@ -414,17 +554,22 @@ def _detect_install() -> tuple[str, Path | None]:
 
 def _run_stream(cmd: list[str]) -> int:
     print(f"$ {' '.join(cmd)}")
-    return subprocess.run(cmd).returncode
+    return subprocess.run(cmd, check=False).returncode
 
 
 def run_upgrade(argv: list[str]) -> int:
     p = argparse.ArgumentParser(
         prog="chow upgrade",
-        description=_("Update chow itself (detects whether it was installed via "
-                      "uv tool, pipx or is running from its own repo)."),
+        description=_(
+            "Update chow itself (detects whether it was installed via "
+            "uv tool, pipx or is running from its own repo)."
+        ),
     )
-    p.add_argument("--check", action="store_true",
-                   help=_("only show the install method and current version"))
+    p.add_argument(
+        "--check",
+        action="store_true",
+        help=_("only show the install method and current version"),
+    )
     args = p.parse_args(argv)
 
     method, project = _detect_install()
@@ -445,7 +590,9 @@ def run_upgrade(argv: list[str]) -> int:
     if method == "uv":
         source = _uv_receipt_source()
         if source:
-            rc = _run_stream(["uv", "tool", "install", "--reinstall", "--force", source])
+            rc = _run_stream(
+                ["uv", "tool", "install", "--reinstall", "--force", source]
+            )
         else:
             rc = _run_stream(["uv", "tool", "upgrade", "dogchow"])
         if rc != 0:
@@ -460,10 +607,14 @@ def run_upgrade(argv: list[str]) -> int:
     else:
         if project is None:
             return 1
-        has_remote = subprocess.run(
-            ["git", "-C", str(project), "remote", "get-url", "origin"],
-            capture_output=True,
-        ).returncode == 0
+        has_remote = (
+            subprocess.run(
+                ["git", "-C", str(project), "remote", "get-url", "origin"],
+                capture_output=True,
+                check=False,
+            ).returncode
+            == 0
+        )
         if has_remote:
             rc = _run_stream(["git", "-C", str(project), "pull", "--ff-only"])
             if rc != 0:
@@ -474,32 +625,42 @@ def run_upgrade(argv: list[str]) -> int:
 
     which = shutil.which("chow")
     if which:
-        subprocess.run([which, "--version"])
+        subprocess.run([which, "--version"], check=False)
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
     epilog_lines = [_("commands:")]
     epilog_lines += [f"  {name:<13} {_(help_)}" for name, help_ in SUBCOMMANDS.items()]
-    epilog_lines += ["", _("Run `chow <command> --help` for details on each command. "
-                          "With no command, `chow` curates: interactions.json + "
-                          "dossier.md + brief.md.")]
+    epilog_lines += [
+        "",
+        _(
+            "Run `chow <command> --help` for details on each command. "
+            "With no command, `chow` curates: interactions.json + "
+            "dossier.md + brief.md."
+        ),
+    ]
     p = argparse.ArgumentParser(
         prog="chow",
-        description=_("Dogfooding for AI agents: curates your real agentic "
-                      "interactions (user + agent reply + actions) into a "
-                      "self-contained dossier — the judgment of what becomes "
-                      "rule, agent instruction, harness config or code is "
-                      "organic (no heuristics)."),
+        description=_(
+            "Dogfooding for AI agents: curates your real agentic "
+            "interactions (user + agent reply + actions) into a "
+            "self-contained dossier — the judgment of what becomes "
+            "rule, agent instruction, harness config or code is "
+            "organic (no heuristics)."
+        ),
         epilog="\n".join(epilog_lines),
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    p.add_argument("--version", action="version",
-                   version=f"chow {__version__}")
+    p.add_argument("--version", action="version", version=f"chow {__version__}")
     _add_analysis_args(p)
-    p.add_argument("subcommand", nargs="?", choices=list(SUBCOMMANDS),
-                   metavar="command", help=_("subcommand to run (see list above); "
-                                             "omitting it curates"))
+    p.add_argument(
+        "subcommand",
+        nargs="?",
+        choices=list(SUBCOMMANDS),
+        metavar="command",
+        help=_("subcommand to run (see list above); omitting it curates"),
+    )
     return p
 
 

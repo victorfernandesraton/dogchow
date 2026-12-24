@@ -25,8 +25,9 @@ def mark_noise(interactions: list[dict], lex: Lexicon) -> int:
     return n
 
 
-def write_interactions(path: Path, interactions: list[dict], scope: Scope,
-                       cutoff_desc: str = "") -> None:
+def write_interactions(
+    path: Path, interactions: list[dict], scope: Scope, cutoff_desc: str = ""
+) -> None:
     payload = {
         "schema": 2,
         "generated": datetime.now().strftime("%Y-%m-%d %H:%M"),
@@ -44,7 +45,9 @@ def write_interactions(path: Path, interactions: list[dict], scope: Scope,
                 "session_title": m.get("session_title", ""),
                 "repo": m.get("repo", ""),
                 "directory": m.get("directory", ""),
-                "date": datetime.fromtimestamp(m["time_ms"] / 1000).strftime("%Y-%m-%d"),
+                "date": datetime.fromtimestamp(m["time_ms"] / 1000).strftime(
+                    "%Y-%m-%d"
+                ),
                 "time_ms": m["time_ms"],
                 "text": m.get("text", ""),
                 "reply": m.get("reply", ""),
@@ -54,9 +57,7 @@ def write_interactions(path: Path, interactions: list[dict], scope: Scope,
             for m in interactions
         ],
     }
-    path.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
 def load_interactions(path: Path) -> tuple[list[dict], dict]:

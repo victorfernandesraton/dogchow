@@ -17,8 +17,8 @@ from __future__ import annotations
 
 import json
 import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
 QUERY_V2_USER = """
 SELECT s.id, s.directory, COALESCE(s.title, s.slug), m.id,
@@ -196,15 +196,11 @@ def extract_opencode(
 
         # --- respostas do assistente: por sessão, emparelhadas por ordem ---
         asst_by_session: dict[str, list[tuple[int, str]]] = {}
-        for sid, ts, data in conn.execute(
-            QUERY_V2_ASSISTANT, (root, root + "/%")
-        ):
+        for sid, ts, data in conn.execute(QUERY_V2_ASSISTANT, (root, root + "/%")):
             t = _user_text(data)  # mesmo formato {"type":"text","text":...}
             if t.strip():
                 asst_by_session.setdefault(sid, []).append((ts, t))
-        for sid, ts, data in conn.execute(
-            QUERY_LEGACY_ASSISTANT, (root, root + "/%")
-        ):
+        for sid, ts, data in conn.execute(QUERY_LEGACY_ASSISTANT, (root, root + "/%")):
             t = _user_text(data)
             if t.strip():
                 asst_by_session.setdefault(sid, []).append((ts, t))
@@ -257,7 +253,9 @@ def extract_opencode(
                     rec["reply"] = _shorten_reply(" ".join(chunk))
                 rec["actions"] = acts
 
-        for rec in sorted(merged.values(), key=lambda r: (r["time_ms"], r["session_id"])):
+        for rec in sorted(
+            merged.values(), key=lambda r: (r["time_ms"], r["session_id"])
+        ):
             if rec["time_ms"] >= cutoff_ms:
                 yield rec
     finally:

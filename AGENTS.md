@@ -51,16 +51,22 @@ sessão + taxonomia de julgamento).
 ## Comandos essenciais
 
 ```bash
-uv sync                                  # setup (hatchling, zero deps)
+uv sync                                  # setup (hatchling; runtime zero deps;
+                                         #   ruff + ty no [dependency-groups] dev)
 uv run chow --version
+uv run ruff check .                      # lint — obrigatório antes de commit
+uv run ruff format .                     # formatação
+uv run ty check .                        # type-check — obrigatório antes de commit
 uv run chow --root <projeto>             # análise completa
 uv tool install --reinstall --force ~/git/personal/dogchow   # propagar p/ global
 ```
 
 ## Regras invariantes (não negociáveis)
 
-1. **Zero dependências** — stdlib Python (>= 3.12) apenas. Qualquer PR que
-   introduz dependência precisa justificar por que stdlib não resolve.
+1. **Zero dependências de runtime** — stdlib Python (>= 3.12) apenas; `ruff`
+   e `ty` vivem no grupo dev (`[dependency-groups]`) e não tocam o runtime.
+   Qualquer PR que introduz dependência de runtime precisa justificar por que
+   stdlib não resolve.
 2. **Configs 100% em EN** — slugs de tema, labels, patterns,
    display/description/hint do TOML: inglês. Português aparece **somente na
    saída**, via catálogo gettext (EN→PT). Nada de chaves de tema no código:
@@ -99,6 +105,9 @@ uv tool install --reinstall --force ~/git/personal/dogchow   # propagar p/ globa
 
 ## Armadilhas conhecidas
 
+- **Sem `# noqa`, `# type: ignore` ou arquivos de exceção** — problemas de
+  lint/tipo se consertam no código (tipagem real, import limpo, narrowing com
+  `if x is None: self.fail(...)`); a config de tool é única no pyproject.
 - **Shadowing de `_`** (gettext): variáveis descartadas `_, x = ...` ou
   `for _, y in ...` em funções que usam `_()` quebram o runtime com
   `UnboundLocalError`/`TypeError`. Descartes nomeados (`_kept`, `_c`).
@@ -114,10 +123,12 @@ uv tool install --reinstall --force ~/git/personal/dogchow   # propagar p/ globa
 
 ## Testes (a criar — ver TODO.md)
 
-Ao introduzir `tests/`: fixtures sintéticas de sessões (JSONL + SQL dump
-mínimo), cobrindo noise filter, merge de léxico em camadas, lift/mining,
-render de report/brief nos dois idiomas e `normalize_directory`. Sem rede,
-sem dependências.
+`tests/` (51 testes unittest): fixtures sintéticas de sessões (JSONL +
+SQL dump mínimo) cobrindo extração/pairing/ações, escopo git, merge de
+léxico em camadas, ruído, curadoria, dossier/digest/report nos dois
+idiomas, evidence e os COMANDOS da CLI (`tests/test_cli.py`, in-process
+com stdout capturado). Sem rede, sem dependências. Rodar:
+`uv run python -m unittest discover -s tests -t .`
 
 ## Dívidas e roadmap
 

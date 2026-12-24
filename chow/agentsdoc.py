@@ -17,28 +17,39 @@ END = "<!-- chow:end -->"
 
 
 def render_snippet(root: Path) -> str:
-    name = root.name
     lines = [
         START,
         _("## chow — agent-session feedback (dogfooding)"),
-        _(  "`chow` mines this project's agent sessions (OpenCode/Claude Code) for the "
-           "user's complaints and change requests, ranks them by theme and turns "
-           "them into improvement proposals."),
+        _(
+            "`chow` mines this project's agent sessions (OpenCode/Claude Code) for the "
+            "user's complaints and change requests, ranks them by theme and turns "
+            "them into improvement proposals."
+        ),
         "",
-        _("- Artifacts in `.chow/`: `report.md` (summary), `results.json` "
-          "(classified messages), `candidates.csv` (evidence table with stable ids), "
-          "`brief.md` (self-contained handoff prompt), `lexicon.generated.toml` "
-          "(mined lexicon)."),
-        _("- `chow update` — refresh everything from history (mine lexicon + report + brief)."),
-        _("- `chow brief [--theme T] [--repo R] --stdout` — scoped handoff prompt "
-          "(example: `chow brief --theme testes --repo popapi --stdout`)."),
-        _("- `chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]` "
-          "— filterable evidence table (cite evidence by `id`)."),
+        _(
+            "- Artifacts in `.chow/`: `report.md` (summary), `results.json` "
+            "(classified messages), `candidates.csv` (evidence table with stable ids), "
+            "`brief.md` (self-contained handoff prompt), `lexicon.generated.toml` "
+            "(mined lexicon)."
+        ),
+        _(
+            "- `chow update` — refresh everything from history (mine lexicon + report + brief)."
+        ),
+        _(
+            "- `chow brief [--theme T] [--repo R] --stdout` — scoped handoff prompt "
+            "(example: `chow brief --theme testes --repo popapi --stdout`)."
+        ),
+        _(
+            "- `chow evidence [--format csv|tsv] [--theme T] [--repo R] [--min-score N]` "
+            "— filterable evidence table (cite evidence by `id`)."
+        ),
         _("- `chow clean` — remove the `.chow/` artifacts."),
         "",
-        _("Before proposing changes to skills/AGENTS.md/docs, run `chow update` "
-          "and follow `.chow/brief.md`. Cite evidence by id — every proposal "
-          "needs ≥ 2 ids from `.chow/candidates.csv`."),
+        _(
+            "Before proposing changes to skills/AGENTS.md/docs, run `chow update` "
+            "and follow `.chow/brief.md`. Cite evidence by id — every proposal "
+            "needs ≥ 2 ids from `.chow/candidates.csv`."
+        ),
         END,
     ]
     return "\n".join(lines) + "\n"

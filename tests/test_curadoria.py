@@ -1,27 +1,57 @@
 """Testes de curadoria (interactions.json), dossiê e digest."""
 
-import json
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from chow.dossier import render_dossier, render_digest, render_groups
+from chow.dossier import render_digest, render_dossier, render_groups
 from chow.interactions import curated, load_interactions, mark_noise, write_interactions
 from chow.lexicon import default_lexicon_path, load_lexicon
 from chow.scope import resolve_scope
 
 FIX = [
-    {"id": "a1", "source": "opencode", "session_id": "s1", "session_title": "T1",
-     "repo": "popbff", "directory": "/r/popbff", "time_ms": 1000, "date": "2026-12-01",
-     "text": "nada de mock, teste levantando o app", "reply": "Ajusto agora.",
-     "actions": ["edit: src/app.ts"], "noisy": False},
-    {"id": "b2", "source": "opencode", "session_id": "s1", "session_title": "T1",
-     "repo": "popbff", "directory": "/r/popbff", "time_ms": 2000, "date": "2026-12-01",
-     "text": "ok", "reply": "", "actions": [], "noisy": True},
-    {"id": "c3", "source": "opencode", "session_id": "s2", "session_title": "T2",
-     "repo": "popapi", "directory": "/r/popapi", "time_ms": 3000, "date": "2026-12-02",
-     "text": "o gate de CTA é no BFF, o popapi é dummy", "reply": "Entendi.",
-     "actions": [], "noisy": False},
+    {
+        "id": "a1",
+        "source": "opencode",
+        "session_id": "s1",
+        "session_title": "T1",
+        "repo": "popbff",
+        "directory": "/r/popbff",
+        "time_ms": 1000,
+        "date": "2026-12-01",
+        "text": "nada de mock, teste levantando o app",
+        "reply": "Ajusto agora.",
+        "actions": ["edit: src/app.ts"],
+        "noisy": False,
+    },
+    {
+        "id": "b2",
+        "source": "opencode",
+        "session_id": "s1",
+        "session_title": "T1",
+        "repo": "popbff",
+        "directory": "/r/popbff",
+        "time_ms": 2000,
+        "date": "2026-12-01",
+        "text": "ok",
+        "reply": "",
+        "actions": [],
+        "noisy": True,
+    },
+    {
+        "id": "c3",
+        "source": "opencode",
+        "session_id": "s2",
+        "session_title": "T2",
+        "repo": "popapi",
+        "directory": "/r/popapi",
+        "time_ms": 3000,
+        "date": "2026-12-02",
+        "text": "o gate de CTA é no BFF, o popapi é dummy",
+        "reply": "Entendi.",
+        "actions": [],
+        "noisy": False,
+    },
 ]
 
 
@@ -76,22 +106,24 @@ class TestDigest(unittest.TestCase):
         self.assertIn("## Recent decisions", text)
         self.assertIn("[a1]", text)
         self.assertIn("## Rules already adopted", text)
-        self.assertIn("nada de mock", text)      # regra do AGENTS.md do root
+        self.assertIn("nada de mock", text)  # regra do AGENTS.md do root
         self.assertIn("## Stack neighbours", text)
 
     def test_filtro_por_repo(self):
         root = self._make_root()
         text = render_digest(FIX, root, repo="popapi")
-        self.assertNotIn("[a1]", text)           # popbff fora
+        self.assertNotIn("[a1]", text)  # popbff fora
         self.assertIn("[c3]", text)
 
     def _make_root(self) -> Path:
         root = self._tmp_dir / "proj"
         (root / ".git").mkdir(parents=True)
         (root / "AGENTS.md").write_text(
-            "# Regras\n- nada de mock, teste levanta o app\n", encoding="utf-8")
+            "# Regras\n- nada de mock, teste levanta o app\n", encoding="utf-8"
+        )
         (root / "repos.toml").write_text(
-            'version = 1\n[[repos]]\ndir = "popbff"\n', encoding="utf-8")
+            'version = 1\n[[repos]]\ndir = "popbff"\n', encoding="utf-8"
+        )
         return root
 
     def setUp(self):

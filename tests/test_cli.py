@@ -23,8 +23,10 @@ class CliTestCase(unittest.TestCase):
         self._tmp = TemporaryDirectory()
         self.root = Path(self._tmp.name) / "proj"
         self.root.mkdir(parents=True)
-        self.db = make_opencode_db(Path(self._tmp.name) / "opencode.db",
-                                   directory=str(self.root))
+        self.db = make_opencode_db(
+            Path(self._tmp.name) / "opencode.db", directory=str(self.root)
+        )
+
     def tearDown(self):
         self._tmp.cleanup()
 
@@ -36,9 +38,18 @@ class CliTestCase(unittest.TestCase):
 
     def curate(self) -> str:
         """Curate com DB sintético e janela cobrindo as fixtures (1970)."""
-        return self.run_cli("--root", str(self.root), "--db", str(self.db),
-                            "--source", "opencode", "--lang", "en",
-                            "--since", "1969-12-31")
+        return self.run_cli(
+            "--root",
+            str(self.root),
+            "--db",
+            str(self.db),
+            "--source",
+            "opencode",
+            "--lang",
+            "en",
+            "--since",
+            "1969-12-31",
+        )
 
     def chow_dir(self) -> Path:
         return self.root / ".chow"
@@ -58,18 +69,19 @@ class TestDefaultCurate(CliTestCase):
         self.curate()
         text = (self.chow_dir() / "report.md").read_text(encoding="utf-8")
         self.assertIn("## Recurring pain points (statistics)", text)
-        self.assertIn("| tests — Tests (", text)      # ranking automático
+        self.assertIn("| tests — Tests (", text)  # ranking automático
         self.assertIn("## Interactions (curated, grouped by session)", text)
-        self.assertIn("**agent:**", text)              # par user + agent
-        self.assertIn("edit: src/app.ts", text)        # ações do agente
-        self.assertNotIn("signals", text.lower())      # conceito extinto
+        self.assertIn("**agent:**", text)  # par user + agent
+        self.assertIn("edit: src/app.ts", text)  # ações do agente
+        self.assertNotIn("signals", text.lower())  # conceito extinto
 
     def test_interactions_json_guarda_noisy(self):
         self.curate()
-        data = json.loads((self.chow_dir() / "interactions.json").read_text(
-            encoding="utf-8"))
+        data = json.loads(
+            (self.chow_dir() / "interactions.json").read_text(encoding="utf-8")
+        )
         self.assertEqual(data["counts"]["total"], 2)
-        self.assertEqual(data["counts"]["noisy"], 1)   # "ok" marcado, não descartado
+        self.assertEqual(data["counts"]["noisy"], 1)  # "ok" marcado, não descartado
         self.assertIn("reply", data["interactions"][0])
 
 
@@ -88,11 +100,14 @@ class TestReportCommand(CliTestCase):
         before = (self.chow_dir() / "report.md").read_text(encoding="utf-8")
         out = self.run_cli("report", "--root", str(self.root), "--stdout")
         self.assertIn("# chow report", out)
-        self.assertEqual((self.chow_dir() / "report.md").read_text(
-            encoding="utf-8"), before)
+        self.assertEqual(
+            (self.chow_dir() / "report.md").read_text(encoding="utf-8"), before
+        )
 
     def test_group_score_nao_agrupa_sessao(self):
-        out = self.run_cli("report", "--root", str(self.root), "--stdout", "--group", "score")
+        out = self.run_cli(
+            "report", "--root", str(self.root), "--stdout", "--group", "score"
+        )
         self.assertNotIn("## T1", out)
 
 
@@ -105,7 +120,7 @@ class TestDigest(CliTestCase):
         out = self.run_cli("digest", "--root", str(self.root), "--stdout")
         self.assertIn("# chow digest", out)
         self.assertIn("## Recent decisions", out)
-        self.assertIn("## Rules already adopted", out)   # sem AGENTS.md → linha
+        self.assertIn("## Rules already adopted", out)  # sem AGENTS.md → linha
         self.assertIn("## Stack neighbours", out)
 
     def test_grava_arquivo(self):
@@ -120,16 +135,35 @@ class TestEvidence(CliTestCase):
         self.curate()
 
     def test_csv_com_header_e_linha(self):
-        out = self.run_cli("evidence", "--root", str(self.root), "--format", "csv",
-                           "--min-score", "2", "--limit", "1")
+        out = self.run_cli(
+            "evidence",
+            "--root",
+            str(self.root),
+            "--format",
+            "csv",
+            "--min-score",
+            "2",
+            "--limit",
+            "1",
+        )
         lines = [l for l in out.splitlines() if l.strip()]
-        self.assertEqual(lines[0].split(",")[:5],
-                         ["id", "date", "repo", "theme", "score"])
+        self.assertEqual(
+            lines[0].split(",")[:5], ["id", "date", "repo", "theme", "score"]
+        )
         self.assertLessEqual(len(lines), 2)
 
     def test_tsv(self):
-        out = self.run_cli("evidence", "--root", str(self.root), "--format", "tsv",
-                           "--min-score", "0", "--limit", "1")
+        out = self.run_cli(
+            "evidence",
+            "--root",
+            str(self.root),
+            "--format",
+            "tsv",
+            "--min-score",
+            "0",
+            "--limit",
+            "1",
+        )
         self.assertIn("\t", out)
 
 

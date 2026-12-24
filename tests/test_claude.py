@@ -14,8 +14,9 @@ class TestClaudeExtract(unittest.TestCase):
         self._tmp = TemporaryDirectory()
         projects = Path(self._tmp.name) / "projects"
         self.jsonl = make_claude_jsonl(projects / "proj" / "uuid-1.jsonl")
-        self.recs = list(extract_claude("/tmp/claude-proj", cutoff_ms=0,
-                                        projects_dir=projects))
+        self.recs = list(
+            extract_claude("/tmp/claude-proj", cutoff_ms=0, projects_dir=projects)
+        )
 
     def tearDown(self):
         self._tmp.cleanup()
