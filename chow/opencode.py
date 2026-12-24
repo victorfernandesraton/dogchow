@@ -290,8 +290,9 @@ class _Loader:
     def assistant_texts(self) -> None:
         with operation(
             "load agent replies",
-            detail_end=lambda: f"{sum(len(v) for v in self.asst.values())}"
-            " texts",
+            detail_end=lambda: (
+                f"{sum(len(v) for v in self.asst.values())} texts"
+            ),
         ):
             for tpl in (_TPL_V2_ASSISTANT, _TPL_LEGACY_ASSISTANT):
                 sql = tpl.format(**self._parts())
@@ -304,8 +305,9 @@ class _Loader:
     def tool_actions(self) -> None:
         with operation(
             "load agent actions (tool parts)",
-            detail_end=lambda: f"{sum(len(v) for v in self.tools.values())}"
-            " actions",
+            detail_end=lambda: (
+                f"{sum(len(v) for v in self.tools.values())} actions"
+            ),
         ):
             for tpl in (_TPL_V2_TOOLS, _TPL_LEGACY_TOOLS):
                 sql = tpl.format(**self._parts())

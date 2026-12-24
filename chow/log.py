@@ -126,7 +126,9 @@ def logged(
                 result = fn(*args, **kwargs)
             except Exception:
                 _logger.debug(
-                    "✗ %s falhou (+%.2fs)", shown, time.monotonic() - t,
+                    "✗ %s falhou (+%.2fs)",
+                    shown,
+                    time.monotonic() - t,
                 )
                 raise
             _logger.debug("✓ %s (+%.2fs)", shown, time.monotonic() - t)
