@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Evidências: IDs estáveis por candidata + exportação CSV/TSV filtrável.
 
 O ``id`` curto (8 hex) permite que o agente cite evidências sem colar o

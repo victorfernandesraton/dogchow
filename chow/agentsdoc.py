@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """`chow init-agents` — documenta a tool no AGENTS.md do projeto analisado.
 
 Insere/atualiza um bloco delimitado por marcadores ``<!-- chow:start -->`` /

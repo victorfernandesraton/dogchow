@@ -1,5 +1,7 @@
 # chow — dogfooding your agent sessions
 
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
+
 Mines your **OpenCode** (SQLite at `~/.local/share/opencode/opencode.db`) and
 **Claude Code** (JSONL at `~/.claude/projects/`) session history, extracts your
 own messages, filters noise (approvals, multiple-choice answers, agent
@@ -269,3 +271,20 @@ Tuning flags: `--min-support 4`, `--min-lift 2.0`, `--strong 6.0`,
 Rules live in TOML (see "Lexicon" above). When the report shows false
 positives/negatives, edit your lexicon layer — or run `mine` to let history
 propose the fixes.
+
+## License
+
+GPL-3.0-or-later — see [`LICENSE`](LICENSE). Contributions are
+inbound=outbound: by contributing you agree your code is released under the
+same license.
+
+What is **yours** (not covered by this license):
+
+* the **TOML lexicons** you write (including your `.chow.toml` and custom
+  lexicon layers) — they are your data;
+* the **artifacts** chow generates in your project's `.chow/` directory
+  (reports, evidence tables, briefs) — they come from your own session
+  history.
+
+These are data the tool reads/writes, not derivatives of the tool, so no
+license of this project applies to them.

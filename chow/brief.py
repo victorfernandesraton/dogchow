@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Gerador do brief de handoff: prompt pronto para o harness (OpenCode/Claude).
 
 O brief é **autocontido**: o CLI lê o relatório e o results.json e incorpora

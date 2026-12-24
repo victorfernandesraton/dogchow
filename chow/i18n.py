@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Suporte de i18n via gettext (stdlib).
 
 Strings-fonte são em inglês (msgid); traduções vivem em:

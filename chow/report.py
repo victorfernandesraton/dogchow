@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Geração do relatório (Markdown) e do JSON com todos os candidatos.
 
 Localizado via gettext (msgids em inglês, catálogo pt_BR). As descrições e

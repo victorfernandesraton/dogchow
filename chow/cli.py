@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """CLI do chow — dogfooding your agent sessions."""
 
 from __future__ import annotations

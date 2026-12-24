@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Extrator de sessões do Claude Code (JSONL em ~/.claude/projects/<slug>).
 
 Cada linha é um evento JSON com ``cwd``, ``type`` ("user"/"assistant"),

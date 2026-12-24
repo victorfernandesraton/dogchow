@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Mineiro de léxico: gera regras estatisticamente a partir do próprio histórico.
 
 Em vez de classificação hardcoded, este módulo compara a frequência de termos

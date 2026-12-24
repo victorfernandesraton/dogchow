@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Resolução de escopo e detecção de contexto git.
 
 A ferramenta identifica em que tipo de root está:

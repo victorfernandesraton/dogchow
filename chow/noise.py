@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Filtro de ruído — descarta aprovações, respostas de multiple-choice e lixo.
 
 As listas de aprovações, os padrões de ruído e o tamanho mínimo vêm do

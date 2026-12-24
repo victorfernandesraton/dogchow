@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Léxico configurável via TOML — nada de classificação hardcoded.
 
 As regras (temas, pesos, marcadores de reclamação, filtro de ruído) vivem em

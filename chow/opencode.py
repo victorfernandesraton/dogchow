@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Extrator de sessões do OpenCode (SQLite em ~/.local/share/opencode).
 
 O DB tem dois esquemas, e o mesmo ``id`` de mensagem aparece nos dois:
