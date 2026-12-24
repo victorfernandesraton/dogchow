@@ -16,7 +16,7 @@ REPLY_LIMIT = 600
 ACTIONS_LIMIT = 6
 
 
-def _pair_block(m: dict, scope_root: str | None = None) -> list[str]:
+def _pair_block(m: dict) -> list[str]:
     lines = [f"- [{m.get('id', '')}] {m.get('date', '')} · {m.get('repo', '')}"]
     lines.append(f"  **user:** “{' '.join(m.get('text', '').split())}”")
     reply = " ".join(m.get("reply", "").split())

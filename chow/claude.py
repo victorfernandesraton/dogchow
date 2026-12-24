@@ -93,6 +93,7 @@ def extract_claude(
     base_projects = projects_dir or DEFAULT_PROJECTS
     if not base_projects.is_dir():
         return
+    root_prefix = root.rstrip("/") + "/"
     for project in sorted(base_projects.iterdir()):
         if not project.is_dir():
             continue
@@ -121,6 +122,8 @@ def extract_claude(
                         cwd = obj.get("cwd")
                         if not isinstance(cwd, str):
                             continue
+                        if cwd != root and not cwd.startswith(root_prefix):
+                            continue  # fora do escopo analisado
                         text = _content_text(msg.get("content"))
                         if not text.strip() or text.lstrip().startswith(_SKIP_PREFIXES):
                             continue

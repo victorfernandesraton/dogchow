@@ -19,7 +19,8 @@ END = "<!-- chow:end -->"
 def render_snippet(root: Path) -> str:
     lines = [
         START,
-        _("## chow — agent-session feedback (dogfooding)"),
+        _("## chow — agent-session feedback (dogfooding) for {root}").format(
+            root=root.name),
         _(
             "`chow` mines this project's agent sessions (OpenCode/Claude Code) for the "
             "user's complaints and change requests, ranks them by theme and turns "
